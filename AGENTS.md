@@ -1,3 +1,40 @@
+# AGENTS.md: mentor_lagbe (Next.js 16)
+
+## Commands
+
+| Action | Command |
+|--------|---------|
+| Start dev server | `npm run dev` |
+| Build for production | `npm run build` |
+| Run production server | `npm run start` |
+| Lint code | `npm run lint` |
+
+> **Note**: No `test` script is defined in `package.json`. There is no test suite to run.
+
+## Project structure
+
+- **App router** (Next.js 16, `app/` directory)
+- **TypeScript** with path alias `@/` → `./src/*` (tsconfig.json)
+- **Tailwind CSS v4** — config via `components.json`, globals at `src/app/globals.css`
+- **shadcn-ui** components at `src/components/ui/`, schema in `components.json`
+- **React Compiler** enabled in `next.config.ts` (`reactCompiler: true`)
+- **better-auth** v1.7.30 for authentication
+
+## Key quirks
+
+- `npm run dev` launches **Turbopack** (not a webpack dev server). Do not assume default Next.js dev behavior.
+- Tailwind CSS v4: `@apply` directives **do not work** — use `@layer` or write utility classes directly. The config is consumed via `components.json` rather than a `tailwind.config.js`.
+- `next/font` automatically optimizes and inlines the **Geist** font. No manual font loading needed.
+- Path alias: `@/...` resolves under `src/`. Verify with `tsconfig.json` paths if imports fail.
+- `eslint.config.mjs` global ignores: `.next/`, `out/`, `build/`, `next-env.d.ts`. Do not move linted files into these directories.
+
+## Authentication (better-auth)
+
+This project uses **better-auth** (`^1.7.30`) for auth. If you need to add or modify auth flows:
+
+- Check for any environment variables required by better-auth (typically `AUTH_*` vars).
+- The auth setup is not immediately obvious from the codebase — inspect `src/lib/` and any route handlers for the patterns used.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
