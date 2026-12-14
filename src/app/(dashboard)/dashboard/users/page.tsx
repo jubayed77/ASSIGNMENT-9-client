@@ -246,7 +246,11 @@ export default function UsersPage() {
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-3 text-foreground">
-                        {user.premium ? "Pro" : "Free"}
+                        {user.role?.toLowerCase() === "admin"
+                          ? "—"
+                          : user.premium
+                            ? "Pro"
+                            : "Free"}
                       </TableCell>
                       <TableCell className="px-4 py-3 text-foreground">
                         {formatJoined(user.createdAt)}

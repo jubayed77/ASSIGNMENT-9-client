@@ -133,6 +133,7 @@ export default function DashboardProfilePage() {
 
   const role = normalizeRole(user.role)
   const roleLabel = capitalize(role)
+  const isAdmin = role === "admin"
   const isPremium = user.premium === true
   const premiumLabel = `Premium ${roleLabel}`
 
@@ -207,7 +208,7 @@ export default function DashboardProfilePage() {
                 {user.name}
               </h1>
               <Badge variant="secondary">{roleLabel}</Badge>
-              {isPremium && (
+              {!isAdmin && isPremium && (
                 <Badge className="bg-amber-400 text-black hover:bg-amber-500">
                   {premiumLabel}
                 </Badge>
@@ -322,12 +323,16 @@ export default function DashboardProfilePage() {
             label="Role"
             value={roleLabel}
           />
-          <Separator />
-          <InfoRow
-            icon={<ShieldCheck className="size-4" />}
-            label="Plan"
-            value={isPremium ? premiumLabel : "Free plan"}
-          />
+          {!isAdmin && (
+            <>
+              <Separator />
+              <InfoRow
+                icon={<ShieldCheck className="size-4" />}
+                label="Plan"
+                value={isPremium ? premiumLabel : "Free plan"}
+              />
+            </>
+          )}
           <Separator />
           <InfoRow
             icon={<Check className="size-4" />}

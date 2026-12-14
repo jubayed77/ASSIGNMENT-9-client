@@ -196,7 +196,7 @@ function ProfileInfoDialog({
                 <Badge variant="secondary">
                   {capitalize(user.role ?? "student")}
                 </Badge>
-                {(user.premium === true) && (
+                {user.role?.toLowerCase() !== "admin" && user.premium === true && (
                   <Badge className="bg-amber-400 text-black hover:bg-amber-500">
                     Premium {capitalize(user.role ?? "student")}
                   </Badge>
@@ -211,11 +211,13 @@ function ProfileInfoDialog({
               label="Role"
               value={capitalize(user.role ?? "student")}
             />
-            <InfoRow
-              icon={<Check className="size-4" />}
-              label="Plan"
-              value={(user.premium === true) ? "Premium" : "Free"}
-            />
+            {user.role?.toLowerCase() !== "admin" && (
+              <InfoRow
+                icon={<Check className="size-4" />}
+                label="Plan"
+                value={(user.premium === true) ? "Premium" : "Free"}
+              />
+            )}
             <InfoRow
               icon={<CalendarDays className="size-4" />}
               label="Member since"

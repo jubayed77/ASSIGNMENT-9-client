@@ -10,12 +10,13 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { AlertCircle, Bookmark, ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Bookmark, ChevronRight, Loader2, RefreshCw, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { isTuitionSaved, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
+import { RatingDrawer } from "@/components/rating-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,6 +70,21 @@ const EMPTY_FORM: ApplyForm = {
   phone: "",
   preferredSchedule: "",
   learningNote: "",
+};
+
+type RatingItem = {
+  _id?: string;
+  tuitionId?: string;
+  rating?: number;
+  comment?: string;
+  reviewerName?: string;
+  reviewerEmail?: string;
+  createdAt?: string;
+};
+
+type RatingSummary = {
+  avgRating: number;
+  count: number;
 };
 
 const emptySubscribe = () => () => {};
@@ -172,6 +188,13 @@ export default function TuitionDetailsPage() {
   );
   const saved = mounted && tuitionId && saveVersion >= 0 ? isTuitionSaved(tuitionId) : false;
 
+  const [ratingSummary, setRatingSummary] = useState<RatingSummary>({
+    avgRating: 0,
+    count: 0,
+  });
+  const [recentRatings, setRecentRatings] = useState<RatingItem[]>([]);
+  const [ratingsLoading, setRatingsLoading] = useState(false);
+
   // Prefill name/email from the signed-in user when the user hasn't typed yet.
   const displayName = form.name || sessionUser?.name || "";
   const displayEmail = form.email || sessionUser?.email || "";
@@ -251,6 +274,54 @@ export default function TuitionDetailsPage() {
 
     return () => controller.abort();
   }, [tuitionId, reloadToken]);
+
+  useEffect(() => {
+    if (!tuitionId) return;
+
+    const controller = new AbortController();
+
+    async function loadRatings() {
+      setRatingsLoading(true);
+      try {
+        const response = await fetch(
+          `/api/ratings?tuitionId=${encodeURIComponent(tuitionId)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to load ratings");
+        }
+
+        const data = (await response.json()) as {
+          avgRating?: number;
+          count?: number;
+          ratings?: RatingItem[];
+        };
+
+        if (controller.signal.aborted) return;
+
+        setRatingSummary({
+          avgRating: Number(data.avgRating ?? 0),
+          count: Number(data.count ?? 0),
+        });
+        setRecentRatings(Array.isArray(data.ratings) ? data.ratings.slice(0, 3) : []);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Keep the page usable even if ratings fail to load.
+        setRatingSummary({ avgRating: 0, count: 0 });
+        setRecentRatings([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setRatingsLoading(false);
+        }
+      }
+    }
+
+    void loadRatings();
+
+    return () => controller.abort();
+  }, [tuitionId]);
 
   function handleChange(
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -480,7 +551,7 @@ export default function TuitionDetailsPage() {
               </p>
 
               {/* Tutor card */}
-              <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm">
+              <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-sm font-semibold text-white">
                     {mentorDisplayName.charAt(0).toUpperCase()}
@@ -489,15 +560,125 @@ export default function TuitionDetailsPage() {
                     <p className="truncate font-bold text-slate-900">
                       {mentorDisplayName}
                     </p>
-                    <p className="text-xs text-indigo-500">
-                      BUET · 6 yrs · 4.9★
-                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-indigo-500">
+                      <span>Mentor</span>
+                      <span className="text-indigo-300">•</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                        {ratingsLoading
+                          ? "..."
+                          : ratingSummary.count > 0
+                          ? `${ratingSummary.avgRating.toFixed(1)} (${ratingSummary.count} rating${
+                              ratingSummary.count > 1 ? "s" : ""
+                            })`
+                          : "No ratings yet"}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white">
-                  Verified
-                </span>
+                <div className="flex items-center gap-2">
+                  <Badge className="rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-500">
+                    Verified
+                  </Badge>
+                  <RatingDrawer
+                    tuitionId={tuitionId}
+                    tuitionTitle={title}
+                    reviewerName={sessionUser?.name ?? ""}
+                    reviewerEmail={sessionUser?.email ?? ""}
+                    reviewerId={sessionUser?.id ?? ""}
+                    onSubmitted={(result) => {
+                      setRatingSummary(result);
+                      // Refresh recent reviews list after a new rating.
+                      void fetch(`/api/ratings?tuitionId=${encodeURIComponent(tuitionId)}`, {
+                        cache: "no-store",
+                      })
+                        .then((r) => r.json())
+                        .then((data: { ratings?: RatingItem[] }) => {
+                          setRecentRatings(
+                            Array.isArray(data.ratings) ? data.ratings.slice(0, 3) : []
+                          );
+                        })
+                        .catch(() => {});
+                    }}
+                  />
+                </div>
               </div>
+
+              {/* Ratings summary */}
+              <Card className="mt-4 rounded-2xl border-indigo-100 py-0 shadow-sm">
+                <CardHeader className="px-5 pt-5 pb-0">
+                  <CardTitle className="text-base font-bold text-slate-900">
+                    Ratings & Reviews
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-5 pb-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-50 text-xl font-bold text-amber-600">
+                        {ratingSummary.count > 0 ? ratingSummary.avgRating.toFixed(1) : "—"}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={cn(
+                                "size-4",
+                                star <= Math.round(ratingSummary.avgRating) && ratingSummary.count > 0
+                                  ? "fill-amber-400 text-amber-400"
+                                  : "fill-transparent text-slate-300"
+                              )}
+                            />
+                          ))}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {ratingSummary.count > 0
+                            ? `Based on ${ratingSummary.count} rating${ratingSummary.count > 1 ? "s" : ""}`
+                            : "No ratings yet. Be the first to rate."}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Avg rating is calculated from saved database ratings.
+                    </p>
+                  </div>
+
+                  {recentRatings.length > 0 ? (
+                    <div className="mt-4 space-y-3">
+                      {recentRatings.map((review, index) => (
+                        <div
+                          key={review._id ?? `${review.reviewerEmail ?? "review"}-${index}`}
+                          className="rounded-xl border border-indigo-100 bg-indigo-50/30 p-3"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="text-sm font-medium text-slate-800">
+                              {review.reviewerName?.trim() || "Anonymous"}
+                            </p>
+                            <div className="flex items-center gap-1">
+                              {Array.from({ length: 5 }).map((_, starIndex) => (
+                                <Star
+                                  key={starIndex}
+                                  className={cn(
+                                    "size-3.5",
+                                    starIndex < Number(review.rating ?? 0)
+                                      ? "fill-amber-400 text-amber-400"
+                                      : "fill-transparent text-slate-300"
+                                  )}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                          {review.comment?.trim() ? (
+                            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                              {review.comment}
+                            </p>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
             </div>
 
             {/* Right column: apply form / notice */}
