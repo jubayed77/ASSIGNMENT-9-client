@@ -40,9 +40,9 @@ const FooterPage = () => {
             <h3 className="text-white font-semibold mb-5">For You</h3>
             <ul className="space-y-3 text-sm">
               <li><Link href="/tuitions" className="hover:text-white transition-colors">Find a Tutor</Link></li>
-              <li><Link href="/dashboard/tutor/post-tuition" className="hover:text-white transition-colors">Become a Tutor</Link></li>
-              <li><Link href="/dashboard/student" className="hover:text-white transition-colors">Student Dashboard</Link></li>
-              <li><Link href="/dashboard/tutor" className="hover:text-white transition-colors">Tutor Dashboard</Link></li>
+              <li><Link href="/signup" className="hover:text-white transition-colors">Become a Tutor</Link></li>
+              <li><Link href="/dashboard" className="hover:text-white transition-colors">Student Dashboard</Link></li>
+              <li><Link href="/dashboard" className="hover:text-white transition-colors">Mentor Dashboard</Link></li>
               <li><Link href="/faq" className="hover:text-white transition-colors">Help & FAQ</Link></li>
             </ul>
           </div>

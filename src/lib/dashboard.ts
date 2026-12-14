@@ -1,0 +1,106 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  BookMarked,
+  BookOpen,
+  Bookmark,
+  CreditCard,
+  FileText,
+  LayoutDashboard,
+  Settings,
+  SquarePlus,
+  UserCheck,
+  Users,
+} from "lucide-react";
+
+/** The three dashboards. `user` is stored in the DB as `student`. */
+export type Role = "admin" | "student" | "mentor";
+
+/** The DB stores `student` / `mentor` (old accounts may still say `tutor`). */
+export function normalizeRole(role: unknown): Role {
+  if (role === "admin") return "admin";
+  if (role === "mentor" || role === "tutor") return "mentor";
+  return "student";
+}
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  roles: Role[];
+};
+
+/** One list, filtered per role — order below is the order each role sees. */
+export const navItems: NavItem[] = [
+  {
+    href: "/dashboard/overview",
+    label: "Overview",
+    icon: LayoutDashboard,
+    roles: ["admin", "student", "mentor"],
+  },
+  {
+    href: "/dashboard/users",
+    label: "Users",
+    icon: Users,
+    roles: ["admin"],
+  },
+  {
+    href: "/dashboard/tuitions",
+    label: "Tuitions",
+    icon: BookOpen,
+    roles: ["admin"],
+  },
+  {
+    href: "/dashboard/transactions",
+    label: "Transactions",
+    icon: CreditCard,
+    roles: ["admin", "student", "mentor"],
+  },
+  {
+    href: "/dashboard/applications",
+    label: "My Applications",
+    icon: FileText,
+    roles: ["student"],
+  },
+  {
+    href: "/dashboard/saved",
+    label: "Saved Tuitions",
+    icon: Bookmark,
+    roles: ["student"],
+  },
+  {
+    href: "/dashboard/tutor/post-tuition",
+    label: "Post Tuition",
+    icon: SquarePlus,
+    roles: ["mentor"],
+  },
+  {
+    href: "/dashboard/my-tuitions",
+    label: "My Tuitions",
+    icon: BookMarked,
+    roles: ["mentor"],
+  },
+  {
+    href: "/dashboard/applicants",
+    label: "Applicants",
+    icon: UserCheck,
+    roles: ["mentor"],
+  },
+  {
+    href: "/dashboard/profile",
+    label: "Update Profile",
+    icon: Settings,
+    roles: ["admin", "student", "mentor"],
+  },
+];
+
+/** Nav items the given role is allowed to open. */
+export function navForRole(role: Role): NavItem[] {
+  return navItems.filter((item) => item.roles.includes(role));
+}
+
+/** Default dashboard path for each role. */
+export function defaultDashboardPath(role: Role): string {
+  if (role === "admin") return "/dashboard/overview";
+  if (role === "mentor") return "/dashboard/my-tuitions";
+  return "/dashboard/overview";
+}

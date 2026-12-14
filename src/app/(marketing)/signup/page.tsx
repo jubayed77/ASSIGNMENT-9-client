@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import { cn } from "cn";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTheme } from "@/components/layout/theme-provider";
+import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,16 +18,25 @@ import {
 } from "@/components/ui/card";
 import { Sun, Moon } from "lucide-react";
 
-type Role = "student" | "tutor";
+type Role = "student" | "mentor";
 
 const roleOptions: { value: Role; label: string; description: string }[] = [
-  { value: "student", label: "Student", description: "Find tutors & apply" },
-  { value: "tutor", label: "Tutor", description: "Post batches & teach" },
+  { value: "student", label: "Student", description: "Find mentors & apply" },
+  { value: "mentor", label: "Mentor", description: "Post tuitions & teach" },
 ];
 
-const SignUpPage = () => {
-  
-  const [role, setRole] = useState<Role>("student");
+function normalizeSignupRole(value: string | null): Role {
+  if (!value) return "student";
+  const v = value.toLowerCase();
+  if (v === "mentor" || v === "tutor") return "mentor";
+  if (v === "student") return "student";
+  return "student";
+}
+
+function SignUpForm() {
+  const searchParams = useSearchParams();
+  const initialRole = normalizeSignupRole(searchParams.get("role"));
+  const [role, setRole] = useState<Role>(initialRole);
   const [fullName, setFullName] = useState("");
   const [imageLink, setImageLink] = useState("");
   const [email, setEmail] = useState("");
@@ -51,7 +60,7 @@ const SignUpPage = () => {
         email,
         password,
         image: imageLink || undefined,
-        // "student" | "tutor" — stored on the user document.
+        // "student" | "mentor" — stored on the user document.
         // `premium: false` is applied automatically by the server.
         role,
       });
@@ -61,8 +70,8 @@ const SignUpPage = () => {
         return;
       }
 
-      // Session is created automatically (autoSignIn) → go to home.
-      router.push("/");
+      // Session is created automatically (autoSignIn) → go to role-based dashboard.
+      router.push("/dashboard");
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -77,7 +86,7 @@ const SignUpPage = () => {
     const { error: socialError } = await authClient.signIn.social({
       provider: "google",
       requestSignUp: true,
-      callbackURL: "/",
+      callbackURL: "/dashboard",
     });
     if (socialError) {
       setLoading(false);
@@ -294,6 +303,20 @@ const SignUpPage = () => {
       </div>
     </div>
   );
-};
+}
+
+function SignUpPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-12">
+          <div className="text-sm text-muted-foreground">Loading...</div>
+        </div>
+      }
+    >
+      <SignUpForm />
+    </Suspense>
+  );
+}
 
 export default SignUpPage;

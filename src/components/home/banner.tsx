@@ -3,8 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Carousel,
   CarouselContent,
@@ -94,6 +96,8 @@ function HighlightedTitle({ title, highlight }: { title: string; highlight: stri
 }
 
 export function Banner() {
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
   const [api, setApi] = React.useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = React.useState(0);
   const [isPaused, setIsPaused] = React.useState(false);
@@ -141,86 +145,110 @@ export function Banner() {
         />
 
         <CarouselContent>
-          {bannerSlides.map((slide, index) => (
-            <CarouselItem key={slide.title}>
+          {isPending ? (
+            <CarouselItem>
               <div className="relative flex min-h-[420px] flex-col justify-center gap-5 px-6 py-12 sm:px-10 md:min-h-[480px] md:px-24 md:py-16">
-                {/* Badge */}
+                <Skeleton className="h-8 w-40 rounded-full bg-white/20" />
+                <Skeleton className="h-12 w-full max-w-xl rounded-lg bg-white/20" />
+                <Skeleton className="h-4 w-full max-w-lg rounded bg-white/20" />
+                <div className="mt-2 flex flex-wrap items-center gap-4">
+                  <Skeleton className="h-11 w-40 rounded-full bg-white/20" />
+                  <Skeleton className="h-11 w-40 rounded-full bg-white/20" />
+                </div>
+              </div>
+            </CarouselItem>
+          ) : user ? (
+            <CarouselItem>
+              <div className="relative flex min-h-[420px] flex-col justify-center gap-5 px-6 py-12 sm:px-10 md:min-h-[480px] md:px-24 md:py-16">
                 <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white">
                   <span className="size-2 rounded-full bg-amber-400" />
-                  {slide.badge}
+                  Welcome back
                 </div>
-
-                {/* Heading — first slide is the page's h1 */}
-                {index === 0 ? (
-                  <h1 className={headingClassName}>
-                    <HighlightedTitle
-                      title={slide.title}
-                      highlight={slide.highlight}
-                    />
-                  </h1>
-                ) : (
-                  <h2 className={headingClassName}>
-                    <HighlightedTitle
-                      title={slide.title}
-                      highlight={slide.highlight}
-                    />
-                  </h2>
-                )}
-
-                {/* Description */}
+                <h1 className={headingClassName}>
+                  Welcome back,{" "}
+                  <span className="text-amber-400">{user.name || "there"}</span>!
+                </h1>
                 <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
-                  {slide.description}
+                  Continue your learning journey or manage your mentorship from your dashboard.
                 </p>
-
-                {/* Call to action buttons */}
                 <div className="mt-2 flex flex-wrap items-center gap-4">
                   <Link
-                    href={slide.primaryCta.href}
+                    href="/dashboard"
                     className={buttonVariants({
                       className:
                         "h-11 rounded-full bg-amber-400 px-7 font-semibold text-black hover:bg-amber-500",
                     })}
                   >
-                    {slide.primaryCta.label}
+                    Go to Dashboard
                     <ArrowRight className="ml-1 h-4 w-4" />
-                  </Link>
-                  <Link
-                    href={slide.secondaryCta.href}
-                    className={buttonVariants({
-                      variant: "outline",
-                      className:
-                        "h-11 rounded-full border-white bg-transparent px-7 font-semibold text-white hover:bg-white/10 hover:text-white dark:border-white dark:bg-transparent dark:hover:bg-white/10",
-                    })}
-                  >
-                    {slide.secondaryCta.label}
                   </Link>
                 </div>
               </div>
             </CarouselItem>
-          ))}
+          ) : (
+            <CarouselItem>
+              <div className="relative flex min-h-[420px] flex-col justify-center gap-5 px-6 py-12 sm:px-10 md:min-h-[480px] md:px-24 md:py-16">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white">
+                  <span className="size-2 rounded-full bg-amber-400" />
+                  Get started on MentorLagbe
+                </div>
+                <h1 className={headingClassName}>
+                  Learn smarter with the right{" "}
+                  <span className="text-amber-400">mentor</span> by your side
+                </h1>
+                <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
+                  Join as a student to find tutors and batches, or become a tutor to share your knowledge and earn.
+                </p>
+                <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                  <Link
+                    href="/signup?role=mentor"
+                    className={buttonVariants({
+                      className:
+                        "h-11 w-full rounded-full bg-amber-400 px-7 font-semibold text-black hover:bg-amber-500 sm:w-auto",
+                    })}
+                  >
+                    Become a Tutor
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/signup?role=student"
+                    className={buttonVariants({
+                      variant: "outline",
+                      className:
+                        "h-11 w-full rounded-full border-white bg-transparent px-7 font-semibold text-white hover:bg-white/10 hover:text-white dark:border-white dark:bg-transparent dark:hover:bg-white/10 sm:w-auto",
+                    })}
+                  >
+                    Become a Student
+                  </Link>
+                </div>
+              </div>
+            </CarouselItem>
+          )}
         </CarouselContent>
 
-        {/* Navigation arrows (desktop only) */}
-        <CarouselPrevious className={arrowButtonClassName} />
-        <CarouselNext className={arrowButtonClassName} />
-
-        {/* Dot indicators */}
-        <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
-          {bannerSlides.map((slide, index) => (
-            <button
-              key={slide.title}
-              type="button"
-              aria-label={`Go to slide ${index + 1}`}
-              onClick={() => api?.scrollTo(index)}
-              className={cn(
-                "h-2 rounded-full transition-all duration-300",
-                currentSlide === index
-                  ? "w-6 bg-amber-400"
-                  : "w-2 bg-white/40 hover:bg-white/70"
-              )}
-            />
-          ))}
-        </div>
+        {/* Navigation arrows + dots only when showing slides carousel (not needed for single states, but keep simple) */}
+        {!isPending && !user && (
+          <>
+            <CarouselPrevious className={arrowButtonClassName} />
+            <CarouselNext className={arrowButtonClassName} />
+            <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+              {bannerSlides.map((slide, index) => (
+                <button
+                  key={slide.title}
+                  type="button"
+                  aria-label={`Go to slide ${index + 1}`}
+                  onClick={() => api?.scrollTo(index)}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300",
+                    currentSlide === index
+                      ? "w-6 bg-amber-400"
+                      : "w-2 bg-white/40 hover:bg-white/70"
+                  )}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </Carousel>
     </section>
   );
