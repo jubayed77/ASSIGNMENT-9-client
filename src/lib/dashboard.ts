@@ -50,12 +50,6 @@ export const navItems: NavItem[] = [
     roles: ["admin"],
   },
   {
-    href: "/dashboard/transactions",
-    label: "Transactions",
-    icon: CreditCard,
-    roles: ["admin"],
-  },
-  {
     href: "/dashboard/applications",
     label: "My Applications",
     icon: FileText,
@@ -84,6 +78,12 @@ export const navItems: NavItem[] = [
     label: "Applicants",
     icon: UserCheck,
     roles: ["mentor"],
+  },
+  {
+    href: "/dashboard/transactions",
+    label: "Transactions",
+    icon: CreditCard,
+    roles: ["admin", "student", "mentor"],
   },
   {
     href: "/dashboard/profile",
