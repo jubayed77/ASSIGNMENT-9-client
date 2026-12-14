@@ -19,14 +19,14 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
-// ─── Dropdown options (was in schema.ts) ───────────────────
+// ─── Dropdown options ──────────────────────────────────────
 const SUBJECTS = ["Mathematics", "Physics", "Chemistry", "English", "Programming"]
 const CLASS_LEVELS = ["Class 6-8", "SSC", "HSC", "Admission", "University"]
 const MODES = ["Online", "Offline"]
 const TUITION_TYPES = ["Group batch", "1-on-1"]
 const CLASS_DAYS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
 
-// ─── Small helper components ───────────────────────────────
+// ─── Helper components ─────────────────────────────────────
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
   return (
@@ -102,10 +102,12 @@ export default function PostTuitionPage() {
     const next = form.classDays.includes(day)
       ? form.classDays.filter((d) => d !== day)
       : [...form.classDays, day]
-    setForm({ ...form, classDays: next })
+
+    // classDays থেকে daysPerWeek অটো সেট করি
+    setForm({ ...form, classDays: next, daysPerWeek: String(next.length) })
   }
 
-  // Simple validation — no zod needed
+  // Simple validation
   function validate() {
     const e: Record<string, string> = {}
 
@@ -119,10 +121,10 @@ export default function PostTuitionPage() {
       e.maxStudents = "Max students is required for group batch."
     if (Number(form.monthlyFee) < 500)
       e.monthlyFee = "Monthly fee must be at least 500."
-    if (Number(form.daysPerWeek) < 1 || Number(form.daysPerWeek) > 7)
-      e.daysPerWeek = "Days per week must be between 1 and 7."
     if (form.classDays.length === 0)
       e.classDays = "Select at least one class day."
+    if (Number(form.daysPerWeek) < 1 || Number(form.daysPerWeek) > 7)
+      e.daysPerWeek = "Days per week must be between 1 and 7."
     if (!form.startTime) e.startTime = "Class start time is required."
     if (!form.endTime) e.endTime = "Class end time is required."
     if (form.description.trim().length < 20)
@@ -140,13 +142,12 @@ export default function PostTuitionPage() {
     setIsSubmitting(true)
 
     try {
-      // Convert numbers, then send to API. The mentor identity is stored so the
-      // mentor overview can show only this user's posts.
       const payload = {
         ...form,
-        mentorId: session?.user?.id,
-        mentorName: session?.user?.name,
-        mentorEmail: session?.user?.email,
+        mentorId: session?.user?.id ?? "",
+        mentorName: session?.user?.name ?? "",
+        mentorEmail: (session?.user?.email ?? "").toLowerCase(),
+        location: form.mode === "Offline" ? form.location : "",
         maxStudents: form.maxStudents ? Number(form.maxStudents) : null,
         monthlyFee: Number(form.monthlyFee),
         daysPerWeek: Number(form.daysPerWeek),
@@ -166,7 +167,7 @@ export default function PostTuitionPage() {
       toast.success("Tuition posted", {
         description: "Your tuition listing has been submitted for review.",
       })
-      // router.push("/dashboard/my-tuitions")
+      router.push("/dashboard/my-tuitions")
     } catch {
       toast.error("Failed to post tuition", {
         description: "Something went wrong. Please try again.",

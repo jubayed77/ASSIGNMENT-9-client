@@ -50,7 +50,7 @@ const statusStyles: Record<ApplicationStatus, { label: string; className: string
 };
 
 function applicationKey(app: Application) {
-  return app._id ?? app.id;
+  return app._id ?? app.id ?? `${app.studentEmail}-${app.tuitionId}`;
 }
 
 function formatDate(value?: string) {
@@ -120,10 +120,10 @@ export default function ApplicantsPage() {
 
     const controller = new AbortController();
 
-    // Mentor sees applications by mentorEmail (as requested). Fall back to mentorId.
+    // ✅ দুটোই পাঠানো হচ্ছে (mentorEmail এবং mentorId) যাতে কোনো application মিস না হয়
     const params = new URLSearchParams();
     if (mentorEmail) params.set("mentorEmail", mentorEmail);
-    else if (mentorId) params.set("mentorId", mentorId);
+    if (mentorId) params.set("mentorId", mentorId);
 
     fetch(`${APPLY_API}?${params.toString()}`, {
       cache: "no-store",
