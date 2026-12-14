@@ -5,8 +5,8 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 import type { auth } from "./auth";
 
 export const authClient = createAuthClient({
-  /** The base URL of the server (optional if you're using the same domain) */
-  baseURL: process.env.BETTER_AUTH_URL,
+  // Same-domain app: better-auth defaults to the current origin.
+  // Set NEXT_PUBLIC_BETTER_AUTH_URL here only if the auth server is on a different domain.
   // Exposes the server's `user.additionalFields` (role, premium) types
   // on the client, so signUp.email({ role }) type-checks.
   plugins: [inferAdditionalFields<typeof auth>()],

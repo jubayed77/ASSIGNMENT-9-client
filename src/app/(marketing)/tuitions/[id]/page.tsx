@@ -3,11 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { AlertCircle, ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { AlertCircle, Bookmark, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { isTuitionSaved, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -63,6 +70,8 @@ const EMPTY_FORM: ApplyForm = {
   preferredSchedule: "",
   learningNote: "",
 };
+
+const emptySubscribe = () => () => {};
 
 function formatFee(fee: number | null | undefined) {
   if (fee === null || fee === undefined || !Number.isFinite(Number(fee))) {
@@ -155,6 +164,13 @@ export default function TuitionDetailsPage() {
 
   const [form, setForm] = useState<ApplyForm>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [saveVersion, setSaveVersion] = useState(0);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const saved = mounted && tuitionId && saveVersion >= 0 ? isTuitionSaved(tuitionId) : false;
 
   // Prefill name/email from the signed-in user when the user hasn't typed yet.
   const displayName = form.name || sessionUser?.name || "";
@@ -302,6 +318,33 @@ export default function TuitionDetailsPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handleToggleSave() {
+    if (!tuitionId) return;
+
+    const { saved: nextSaved } = toggleSavedTuition({
+      id: tuitionId,
+      title: tuition?.title?.trim() || "Untitled tuition",
+      subject: tuition?.subject?.trim() || "",
+      classLevel: tuition?.classLevel?.trim() || "",
+      mode: tuition?.mode?.trim() || "",
+      location: tuition?.location?.trim() || "",
+      monthlyFee:
+        tuition?.monthlyFee === null || tuition?.monthlyFee === undefined
+          ? null
+          : Number(tuition.monthlyFee),
+      mentorName: tuition?.mentorName?.trim() || "MentorLagbe Mentor",
+      bannerImage: tuition?.bannerImage?.trim() || "",
+      savedAt: new Date().toISOString(),
+    });
+
+    setSaveVersion((value) => value + 1);
+    toast.success(nextSaved ? "Tuition saved" : "Removed from saved", {
+      description: nextSaved
+        ? "You can find it in Saved Tuitions."
+        : "This tuition was removed from your saved list.",
+    });
   }
 
   const title = tuition?.title?.trim() || "Tuition details";
@@ -546,20 +589,41 @@ export default function TuitionDetailsPage() {
                         />
                       </div>
 
-                      <Button
-                        type="submit"
-                        disabled={submitting}
-                        className="h-11 w-full rounded-full bg-amber-500 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 className="animate-spin" />
-                            Applying...
-                          </>
-                        ) : (
-                          "Apply Now"
-                        )}
-                      </Button>
+                      <div className="flex items-center gap-3">
+                        <Button
+                          type="submit"
+                          disabled={submitting}
+                          className="h-11 flex-1 rounded-full bg-amber-500 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+                        >
+                          {submitting ? (
+                            <>
+                              <Loader2 className="animate-spin" />
+                              Applying...
+                            </>
+                          ) : (
+                            "Apply Now"
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleToggleSave}
+                          aria-pressed={saved}
+                          aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                          className={cn(
+                            "h-11 shrink-0 rounded-full border-indigo-200 px-4 font-semibold",
+                            saved
+                              ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                              : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                          )}
+                        >
+                          <Bookmark
+                            data-icon="inline-start"
+                            className={cn(saved && "fill-current")}
+                          />
+                          {saved ? "Saved" : "Save"}
+                        </Button>
+                      </div>
                     </form>
                   </CardContent>
                 </Card>
@@ -598,16 +662,37 @@ export default function TuitionDetailsPage() {
                         placeholder="Learning note"
                         className="border-indigo-100 bg-slate-50"
                       />
-                      <Button
-                        type="button"
-                        disabled
-                        className={cn(
-                          "h-11 w-full cursor-not-allowed rounded-full bg-amber-300/60 font-semibold text-amber-900/60",
-                          "hover:bg-amber-300/60"
-                        )}
-                      >
-                        Apply Now (disabled)
-                      </Button>
+                      <div className="flex items-center gap-3">
+                        <Button
+                          type="button"
+                          disabled
+                          className={cn(
+                            "h-11 flex-1 cursor-not-allowed rounded-full bg-amber-300/60 font-semibold text-amber-900/60",
+                            "hover:bg-amber-300/60"
+                          )}
+                        >
+                          Apply Now (disabled)
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleToggleSave}
+                          aria-pressed={saved}
+                          aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                          className={cn(
+                            "h-11 shrink-0 rounded-full border-indigo-200 px-4 font-semibold",
+                            saved
+                              ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                              : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                          )}
+                        >
+                          <Bookmark
+                            data-icon="inline-start"
+                            className={cn(saved && "fill-current")}
+                          />
+                          {saved ? "Saved" : "Save"}
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
