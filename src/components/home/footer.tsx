@@ -19,7 +19,7 @@ const FooterPage = () => {
               </span>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed pr-4">
-              Find verified tutors and mentorship batches near you or online. Learn smarter, teach better.
+              Find verified mentors and mentorship batches near you or online. Learn smarter, teach better.
             </p>
           </div>
 

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { defaultDashboardPath, normalizeRole } from "@/lib/dashboard";
+import { defaultDashboardPath } from "@/lib/dashboard";
 
 export default function DashboardIndex() {
   const router = useRouter();
@@ -15,8 +15,7 @@ export default function DashboardIndex() {
       router.replace("/signin");
       return;
     }
-    const role = normalizeRole(session.user?.role);
-    router.replace(defaultDashboardPath(role));
+    router.replace(defaultDashboardPath());
   }, [isPending, session, router]);
 
   return null;

@@ -15,7 +15,7 @@ import {
 /** The three dashboards. `user` is stored in the DB as `student`. */
 export type Role = "admin" | "student" | "mentor";
 
-/** The DB stores `student` / `mentor` (old accounts may still say `tutor`). */
+/** The DB stores `student` / `mentor` (legacy accounts may still use the old role value). */
 export function normalizeRole(role: unknown): Role {
   if (role === "admin") return "admin";
   if (role === "mentor" || role === "tutor") return "mentor";
@@ -53,7 +53,7 @@ export const navItems: NavItem[] = [
     href: "/dashboard/transactions",
     label: "Transactions",
     icon: CreditCard,
-    roles: ["admin", "student", "mentor"],
+    roles: ["admin"],
   },
   {
     href: "/dashboard/applications",
@@ -68,7 +68,7 @@ export const navItems: NavItem[] = [
     roles: ["student"],
   },
   {
-    href: "/dashboard/tutor/post-tuition",
+    href: "/dashboard/mentor/post-tuition",
     label: "Post Tuition",
     icon: SquarePlus,
     roles: ["mentor"],
@@ -98,9 +98,14 @@ export function navForRole(role: Role): NavItem[] {
   return navItems.filter((item) => item.roles.includes(role));
 }
 
-/** Default dashboard path for each role. */
-export function defaultDashboardPath(role: Role): string {
-  if (role === "admin") return "/dashboard/overview";
-  if (role === "mentor") return "/dashboard/my-tuitions";
+/** Label shown in the UI for each role. */
+export function roleLabel(role: Role): string {
+  if (role === "admin") return "Admin";
+  if (role === "mentor") return "Tutor";
+  return "Student";
+}
+
+/** Every role lands on the overview — it renders that role's own dashboard. */
+export function defaultDashboardPath(): string {
   return "/dashboard/overview";
 }

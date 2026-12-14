@@ -40,7 +40,7 @@ export const mockUsers: MockUser[] = [
 /** The 4 summary cards on the overview page. */
 export const overviewStats = [
   { label: "Total Users", value: "1,240" },
-  { label: "Tutors", value: "312" },
+  { label: "Mentors", value: "312" },
   { label: "Pending / Approved", value: "9 / 86" },
   { label: "Revenue", value: "$4,350" },
 ];

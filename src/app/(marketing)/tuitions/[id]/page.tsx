@@ -1,0 +1,628 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { AlertCircle, ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const TUITIONS_API = `${API_BASE_URL}/mentor-tuition-post`;
+const APPLY_API = `${API_BASE_URL}/tuition-apply`;
+
+type Tuition = {
+  _id?: string;
+  id?: string;
+  title?: string;
+  subject?: string;
+  classLevel?: string;
+  mode?: string;
+  tuitionType?: string;
+  location?: string;
+  maxStudents?: number | null;
+  monthlyFee?: number | null;
+  daysPerWeek?: number | null;
+  classDays?: string[];
+  startTime?: string;
+  endTime?: string;
+  description?: string;
+  bannerImage?: string;
+  mentorName?: string;
+  mentorEmail?: string;
+  mentorId?: string;
+  approvalStatus?: string;
+  isActive?: boolean;
+  createdAt?: string;
+};
+
+type LoadState = "loading" | "success" | "error" | "not-found";
+
+type ApplyForm = {
+  name: string;
+  email: string;
+  phone: string;
+  preferredSchedule: string;
+  learningNote: string;
+};
+
+const EMPTY_FORM: ApplyForm = {
+  name: "",
+  email: "",
+  phone: "",
+  preferredSchedule: "",
+  learningNote: "",
+};
+
+function formatFee(fee: number | null | undefined) {
+  if (fee === null || fee === undefined || !Number.isFinite(Number(fee))) {
+    return "Negotiable";
+  }
+  return `৳${Number(fee).toLocaleString("en-US")}`;
+}
+
+function formatDaysPerWeek(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return "—";
+  }
+  return String(Number(value));
+}
+
+function BannerImage({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        className="h-full w-full bg-gradient-to-r from-sky-100 via-slate-200 to-orange-100"
+        aria-hidden="true"
+      />
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      unoptimized
+      sizes="(max-width: 1024px) 100vw, 66vw"
+      className="object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function InfoCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-white p-3 shadow-sm">
+      <p className="text-xs text-indigo-500">{label}</p>
+      <p className="mt-1 text-xl font-bold text-indigo-600">{value}</p>
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+      <Skeleton className="h-4 w-56" />
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="space-y-4 lg:col-span-2">
+          <Skeleton className="h-64 w-full rounded-2xl md:h-72" />
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-20 rounded-full" />
+            <Skeleton className="h-7 w-20 rounded-full" />
+            <Skeleton className="h-7 w-20 rounded-full" />
+          </div>
+          <Skeleton className="h-10 w-3/4" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-20 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-[420px] w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function TuitionDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const tuitionId = typeof params?.id === "string" ? params.id : "";
+
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const sessionUser = session?.user;
+
+  const [tuition, setTuition] = useState<Tuition | null>(null);
+  const [state, setState] = useState<LoadState>("loading");
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const [form, setForm] = useState<ApplyForm>(EMPTY_FORM);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Prefill name/email from the signed-in user when the user hasn't typed yet.
+  const displayName = form.name || sessionUser?.name || "";
+  const displayEmail = form.email || sessionUser?.email || "";
+
+  useEffect(() => {
+    if (!tuitionId) return;
+
+    const controller = new AbortController();
+
+    async function loadTuition() {
+      setState("loading");
+
+      try {
+        // Try the single-tuition endpoint first.
+        const singleResponse = await fetch(
+          `${TUITIONS_API}/${encodeURIComponent(tuitionId)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+
+        if (singleResponse.ok) {
+          const data = (await singleResponse.json()) as unknown;
+
+          // Some APIs return the document directly, others wrap it.
+          const doc =
+            data && typeof data === "object" && !Array.isArray(data)
+              ? ((data as { tuition?: Tuition }).tuition ?? (data as Tuition))
+              : null;
+
+          const docId =
+            doc && typeof doc === "object"
+              ? ((doc as Tuition)._id ?? (doc as Tuition).id)
+              : undefined;
+
+          if (docId) {
+            if (!controller.signal.aborted) {
+              setTuition(doc as Tuition);
+              setState("success");
+            }
+            return;
+          }
+        }
+
+        // Fallback: fetch the list and find the matching tuition by _id.
+        const listResponse = await fetch(TUITIONS_API, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!listResponse.ok) {
+          throw new Error(`Request failed with status ${listResponse.status}`);
+        }
+
+        const list = (await listResponse.json()) as unknown;
+        const items = Array.isArray(list) ? (list as Tuition[]) : [];
+        const found = items.find(
+          (item) => item._id === tuitionId || item.id === tuitionId
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (!found) {
+          setTuition(null);
+          setState("not-found");
+          return;
+        }
+
+        setTuition(found);
+        setState("success");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setState("error");
+      }
+    }
+
+    void loadTuition();
+
+    return () => controller.abort();
+  }, [tuitionId, reloadToken]);
+
+  function handleChange(
+    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+  }
+
+  async function handleApply(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!tuitionId) return;
+
+    const name = displayName.trim();
+    const email = displayEmail.trim();
+    const phone = form.phone.trim();
+
+    if (!name || !email || !phone) {
+      toast.error("Please fill in name, email, and phone.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const payload = {
+        tuitionId,
+        tuitionTitle: tuition?.title ?? "",
+        mentorId: tuition?.mentorId ?? "",
+        mentorName: tuition?.mentorName ?? "",
+        mentorEmail: tuition?.mentorEmail ?? "",
+        studentId: sessionUser?.id ?? "",
+        studentName: name,
+        studentEmail: email,
+        studentPhone: phone,
+        preferredSchedule: form.preferredSchedule.trim(),
+        learningNote: form.learningNote.trim(),
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+
+      const response = await fetch(APPLY_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to submit application");
+      }
+
+      toast.success("Application submitted", {
+        description: "The mentor will review your request soon.",
+      });
+
+      setForm((current) => ({
+        ...EMPTY_FORM,
+        name: current.name,
+        email: current.email,
+      }));
+    } catch {
+      toast.error("Could not submit application", {
+        description: "Please try again in a moment.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const title = tuition?.title?.trim() || "Tuition details";
+  const mentorDisplayName = tuition?.mentorName?.trim() || "MentorLagbe Mentor";
+
+  // Role check (mock/simple): only signed-in students can apply.
+  // TODO: replace with your real auth/role guard when the application flow is finalized.
+  const role = String(sessionUser?.role ?? "").toLowerCase();
+  const isStudent = role === "student";
+
+  return (
+    <div className="min-h-[calc(100vh-4rem)] bg-indigo-50/40">
+      {state === "loading" ? <LoadingState /> : null}
+
+      {state === "error" ? (
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-2 px-4 py-20 text-center">
+          <AlertCircle className="size-8 text-destructive" />
+          <p className="text-sm font-semibold text-slate-900">
+            Couldn&apos;t load tuition details
+          </p>
+          <p className="text-xs text-slate-500">
+            Make sure the API is running at {TUITIONS_API}.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-2"
+            onClick={() => {
+              setState("loading");
+              setReloadToken((value) => value + 1);
+            }}
+          >
+            <RefreshCw data-icon="inline-start" />
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {state === "not-found" ? (
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-2 px-4 py-20 text-center">
+          <p className="text-sm font-semibold text-slate-900">
+            Tuition not found
+          </p>
+          <p className="text-xs text-slate-500">
+            This tuition may have been removed or the link is incorrect.
+          </p>
+          <Link
+            href="/browse-tuitions"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "mt-2"
+            )}
+          >
+            Back to Browse
+          </Link>
+        </div>
+      ) : null}
+
+      {state === "success" && tuition ? (
+        <div className="mx-auto w-full max-w-6xl px-4 py-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            {/* Left column: tuition details */}
+            <div className="lg:col-span-2">
+              {/* Breadcrumb */}
+              <nav
+                aria-label="Breadcrumb"
+                className="flex flex-wrap items-center gap-1.5 text-xs text-indigo-500"
+              >
+                <Link href="/" className="hover:text-indigo-700 hover:underline">
+                  Home
+                </Link>
+                <ChevronRight className="size-3.5 text-indigo-300" aria-hidden="true" />
+                <Link
+                  href="/browse-tuitions"
+                  className="hover:text-indigo-700 hover:underline"
+                >
+                  Browse
+                </Link>
+                <ChevronRight className="size-3.5 text-indigo-300" aria-hidden="true" />
+                <span className="truncate text-indigo-400">{title}</span>
+              </nav>
+
+              {/* Banner image */}
+              <div className="relative mt-4 h-64 overflow-hidden rounded-2xl shadow-sm md:h-72">
+                <BannerImage
+                  key={tuition.bannerImage ?? tuitionId}
+                  src={tuition.bannerImage}
+                  alt={title}
+                />
+              </div>
+
+              {/* Category pills */}
+              <div className="mt-4 flex flex-wrap gap-2">
+                {[tuition.subject, tuition.classLevel, tuition.mode]
+                  .map((value) => value?.trim())
+                  .filter((value): value is string => Boolean(value))
+                  .map((value) => (
+                    <Badge
+                      key={value}
+                      variant="outline"
+                      className="rounded-full border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-600"
+                    >
+                      {value}
+                    </Badge>
+                  ))}
+              </div>
+
+              {/* Title */}
+              <h1 className="mt-3 text-3xl font-bold text-slate-900">{title}</h1>
+
+              {/* Info cards */}
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <InfoCard label="Fee" value={formatFee(tuition.monthlyFee)} />
+                <InfoCard
+                  label="Days/Week"
+                  value={formatDaysPerWeek(tuition.daysPerWeek)}
+                />
+                <InfoCard
+                  label="Schedule"
+                  value={
+                    tuition.classDays && tuition.classDays.length > 0
+                      ? tuition.classDays.filter(Boolean).join(", ")
+                      : "—"
+                  }
+                />
+                <InfoCard label="Mode" value={tuition.mode?.trim() || "—"} />
+              </div>
+
+              {/* Description */}
+              <p className="mt-4 text-sm leading-relaxed text-slate-600">
+                {tuition.description?.trim() ||
+                  "No description was provided for this tuition yet."}
+              </p>
+
+              {/* Tutor card */}
+              <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-sm font-semibold text-white">
+                    {mentorDisplayName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-slate-900">
+                      {mentorDisplayName}
+                    </p>
+                    <p className="text-xs text-indigo-500">
+                      BUET · 6 yrs · 4.9★
+                    </p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white">
+                  Verified
+                </span>
+              </div>
+            </div>
+
+            {/* Right column: apply form / notice */}
+            <div className="lg:col-span-1">
+              {!sessionPending && isStudent ? (
+                <Card className="rounded-2xl border-indigo-100 py-0 shadow-sm">
+                  <CardHeader className="px-5 pt-5 pb-0">
+                    <CardTitle className="text-lg font-bold text-slate-900">
+                      Apply for this Tuition
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-5 pb-5">
+                    <form onSubmit={handleApply} className="space-y-3">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="apply-name" className="text-slate-700">
+                          Name
+                        </Label>
+                        <Input
+                          id="apply-name"
+                          name="name"
+                          value={displayName}
+                          onChange={handleChange}
+                          placeholder="Your full name"
+                          className="h-10 border-indigo-100 bg-white"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="apply-email" className="text-slate-700">
+                          Email
+                        </Label>
+                        <Input
+                          id="apply-email"
+                          name="email"
+                          type="email"
+                          value={displayEmail}
+                          onChange={handleChange}
+                          placeholder="you@example.com"
+                          className="h-10 border-indigo-100 bg-white"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="apply-phone" className="text-slate-700">
+                          Phone
+                        </Label>
+                        <Input
+                          id="apply-phone"
+                          name="phone"
+                          value={form.phone}
+                          onChange={handleChange}
+                          placeholder="01XXXXXXXXX"
+                          className="h-10 border-indigo-100 bg-white"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="apply-schedule"
+                          className="text-slate-700"
+                        >
+                          Preferred schedule
+                        </Label>
+                        <Input
+                          id="apply-schedule"
+                          name="preferredSchedule"
+                          value={form.preferredSchedule}
+                          onChange={handleChange}
+                          placeholder="e.g. Sat, Mon, Wed · 6:00 PM"
+                          className="h-10 border-indigo-100 bg-white"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="apply-note" className="text-slate-700">
+                          Learning note
+                        </Label>
+                        <Textarea
+                          id="apply-note"
+                          name="learningNote"
+                          value={form.learningNote}
+                          onChange={handleChange}
+                          rows={3}
+                          placeholder="Tell the mentor about your goals..."
+                          className="border-indigo-100 bg-white"
+                        />
+                      </div>
+
+                      <Button
+                        type="submit"
+                        disabled={submitting}
+                        className="h-11 w-full rounded-full bg-amber-500 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+                      >
+                        {submitting ? (
+                          <>
+                            <Loader2 className="animate-spin" />
+                            Applying...
+                          </>
+                        ) : (
+                          "Apply Now"
+                        )}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="rounded-2xl border-indigo-100 py-0 shadow-sm">
+                  <CardHeader className="px-5 pt-5 pb-0">
+                    <CardTitle className="text-lg font-bold text-slate-900">
+                      Apply for this Tuition
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-5 pb-5">
+                    <div className="space-y-3">
+                      <Input
+                        disabled
+                        placeholder="Name"
+                        className="h-10 border-indigo-100 bg-slate-50"
+                      />
+                      <Input
+                        disabled
+                        placeholder="Email"
+                        className="h-10 border-indigo-100 bg-slate-50"
+                      />
+                      <Input
+                        disabled
+                        placeholder="Phone"
+                        className="h-10 border-indigo-100 bg-slate-50"
+                      />
+                      <Input
+                        disabled
+                        placeholder="Preferred schedule"
+                        className="h-10 border-indigo-100 bg-slate-50"
+                      />
+                      <Textarea
+                        disabled
+                        rows={3}
+                        placeholder="Learning note"
+                        className="border-indigo-100 bg-slate-50"
+                      />
+                      <Button
+                        type="button"
+                        disabled
+                        className={cn(
+                          "h-11 w-full cursor-not-allowed rounded-full bg-amber-300/60 font-semibold text-amber-900/60",
+                          "hover:bg-amber-300/60"
+                        )}
+                      >
+                        Apply Now (disabled)
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Notice card */}
+              <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+                <p className="text-xs text-indigo-500">
+                  Only students can apply. Tutor/Admin view.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

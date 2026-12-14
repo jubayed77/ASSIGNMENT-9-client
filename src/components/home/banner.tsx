@@ -36,7 +36,7 @@ const bannerSlides: BannerSlide[] = [
     highlight: "Tutor",
     description: "Learn from the best, grow your skills, and achieve your goals.",
     primaryCta: { label: "Browse Tutors", href: "/browse-tuitions" },
-    secondaryCta: { label: "Become a Tutor", href: "/signup" },
+    secondaryCta: { label: "Become a Mentor", href: "/signup" },
   },
   {
     badge: "For Students",
@@ -76,24 +76,6 @@ const arrowButtonClassName = cn(
   "dark:border-white/30 dark:bg-white/10",
   "md:inline-flex"
 );
-
-function HighlightedTitle({ title, highlight }: { title: string; highlight: string }) {
-  const index = title.indexOf(highlight);
-
-  if (index === -1) {
-    return <>{title}</>;
-  }
-
-  return (
-    <>
-      {title.slice(0, index)}
-      <span className="text-amber-400">
-        {title.slice(index, index + highlight.length)}
-      </span>
-      {title.slice(index + highlight.length)}
-    </>
-  );
-}
 
 export function Banner() {
   const { data: session, isPending } = authClient.useSession();
@@ -197,7 +179,7 @@ export function Banner() {
                   <span className="text-amber-400">mentor</span> by your side
                 </h1>
                 <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
-                  Join as a student to find tutors and batches, or become a tutor to share your knowledge and earn.
+                  Join as a student to find mentors and batches, or become a mentor to share your knowledge and earn.
                 </p>
                 <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                   <Link
@@ -207,7 +189,7 @@ export function Banner() {
                         "h-11 w-full rounded-full bg-amber-400 px-7 font-semibold text-black hover:bg-amber-500 sm:w-auto",
                     })}
                   >
-                    Become a Tutor
+                    Become a Mentor
                     <ArrowRight className="ml-1 h-4 w-4" />
                   </Link>
                   <Link
