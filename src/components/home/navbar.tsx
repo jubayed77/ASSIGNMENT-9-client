@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PlanBadge } from "@/components/PlanBadge"
+import { isPremium } from "@/lib/planLimits"
 import {
   Dialog,
   DialogContent,
@@ -24,7 +26,9 @@ import {
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/browse-tuitions", label: "Browse Tuitions" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/#most-popular", label: "Most Popular" },
+  { href: "/#new-arrivals", label: "New Arrivals" },
+  { href: "/pricing", }
 ]
 
 const authLinks = [
@@ -73,6 +77,7 @@ type NavbarUser = {
   email: string
   image?: string | null
   role?: string | null
+  plan?: "free" | "pro" | string | null
   premium?: boolean | null
   emailVerified?: boolean | Date | null
   createdAt?: string | Date
@@ -166,7 +171,7 @@ function ProfileInfoDialog({
           onTriggerClick?.()
         }}
       />
-      <DialogContent className="sm:max-w-lg top-auto left-auto right-4 top-[4rem] translate-none">
+      <DialogContent className="max-w-[calc(100%-2rem)] rounded-xl sm:max-w-lg sm:top-[4.5rem] sm:right-4 sm:left-auto sm:translate-x-0 sm:translate-y-0">
         <DialogHeader>
           <DialogTitle>Profile</DialogTitle>
           <DialogDescription>
@@ -196,11 +201,7 @@ function ProfileInfoDialog({
                 <Badge variant="secondary">
                   {capitalize(user.role ?? "student")}
                 </Badge>
-                {user.role?.toLowerCase() !== "admin" && user.premium === true && (
-                  <Badge className="bg-amber-400 text-black hover:bg-amber-500">
-                    Premium {capitalize(user.role ?? "student")}
-                  </Badge>
-                )}
+                {user.role?.toLowerCase() !== "admin" && <PlanBadge user={user} />}
               </div>
             </div>
           </div>
@@ -215,7 +216,7 @@ function ProfileInfoDialog({
               <InfoRow
                 icon={<Check className="size-4" />}
                 label="Plan"
-                value={(user.premium === true) ? "Premium" : "Free"}
+                value={isPremium(user) ? "Premium (Unlimited)" : "Free"}
               />
             )}
             <InfoRow
@@ -247,8 +248,26 @@ function ProfileInfoDialog({
 export function Navbar() {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeHash, setActiveHash] = useState("")
   const { data: session, isPending } = authClient.useSession()
   const user = session?.user
+
+  React.useEffect(() => {
+    const updateHash = () => setActiveHash(window.location.hash || "")
+    updateHash()
+    window.addEventListener("hashchange", updateHash)
+    return () => window.removeEventListener("hashchange", updateHash)
+  }, [])
+
+  const isLinkActive = (href: string) => {
+    const isHashLink = href.includes("#")
+    if (isHashLink) {
+      const linkHash = `#${href.split("#")[1]}`
+      return pathname === "/" && activeHash === linkHash
+    }
+    if (href === "/") return pathname === "/" && !activeHash
+    return pathname === href
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg">
@@ -262,25 +281,28 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "text-sm font-medium transition-colors hover:text-foreground",
-                pathname === link.href
-                  ? "text-blue-600"
-                  : "text-muted-foreground"
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden lg:flex items-center gap-5">
+          {navLinks.map((link) => {
+            const active = isLinkActive(link.href)
+            const linkHash = link.href.includes("#") ? `#${link.href.split("#")[1]}` : ""
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setActiveHash(linkHash)}
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-foreground",
+                  active ? "text-blue-600" : "text-muted-foreground"
+                )}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
         </nav>
 
         {/* Auth Buttons / User (Desktop) */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           {isPending ? (
             <UserChipSkeleton />
           ) : user ? (
@@ -313,7 +335,7 @@ export function Navbar() {
 
         {/* Mobile Menu Button */}
         <button
-          className="md:hidden"
+          className="lg:hidden"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileMenuOpen}
@@ -324,23 +346,28 @@ export function Navbar() {
 
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border/40 bg-background">
+        <div className="lg:hidden border-t border-border/40 bg-background">
           <nav className="flex flex-col gap-4 p-4">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "text-sm font-medium transition-colors hover:text-foreground",
-                  pathname === link.href
-                    ? "text-blue-600"
-                    : "text-muted-foreground"
-                )}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const active = isLinkActive(link.href)
+              const linkHash = link.href.includes("#") ? `#${link.href.split("#")[1]}` : ""
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "text-sm font-medium transition-colors hover:text-foreground",
+                    active ? "text-blue-600" : "text-muted-foreground"
+                  )}
+                  onClick={() => {
+                    setActiveHash(linkHash)
+                    setMobileMenuOpen(false)
+                  }}
+                >
+                  {link.label}
+                </Link>
+              )
+            })}
 
             <div className="flex flex-col gap-2 pt-4 border-t border-border/40">
               {isPending ? (

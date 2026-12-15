@@ -5,7 +5,6 @@ import Link from "next/link"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -63,7 +62,7 @@ export default function NewArrivalTuitions() {
 
   if (loading) {
     return (
-      <section className="w-full py-12">
+      <section id="new-arrivals" className="w-full scroll-mt-20 py-12">
         <div className="mx-auto max-w-6xl px-4 text-center">
           <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
             New Arrivals
@@ -75,7 +74,7 @@ export default function NewArrivalTuitions() {
   }
 
   return (
-    <section className="w-full bg-gradient-to-b from-indigo-50/50 via-white to-indigo-50/30 py-12">
+    <section id="new-arrivals" className="w-full scroll-mt-20 bg-gradient-to-b from-indigo-50/50 via-white to-indigo-50/30 py-12">
       <div className="mx-auto max-w-6xl px-4">
         <h2 className="mb-8 text-center text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           New Arrivals
@@ -140,15 +139,12 @@ export default function NewArrivalTuitions() {
                       ৳{(tuition.monthlyFee ?? 0).toLocaleString()}
                     </span>
 
-                    <Button
-                    //   asChild
-                      size="sm"
-                      className="h-8 rounded-full bg-amber-400 px-3 text-xs font-semibold text-amber-950 hover:bg-amber-500"
+                    <Link
+                      href={`/tuitions/${tuition._id}`}
+                      className="inline-flex h-8 items-center justify-center rounded-full bg-amber-400 px-3 text-xs font-semibold text-amber-950 hover:bg-amber-500"
                     >
-                      <Link href={`/tuitions/${tuition._id}`}>
-                        View Details
-                      </Link>
-                    </Button>
+                      View Details
+                    </Link>
                   </div>
                 </CardContent>
               </Card>

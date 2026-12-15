@@ -14,8 +14,9 @@ import { AlertCircle, Bookmark, ChevronRight, Loader2, RefreshCw, Star } from "l
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
-import { isTuitionSaved, toggleSavedTuition } from "@/lib/saved-tuitions";
+import { isTuitionSaved, readSavedTuitions, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
+import { canBookmark, FREE_STUDENT_BOOKMARK_LIMIT, isPremium } from "@/lib/planLimits";
 import { RatingDrawer } from "@/components/rating-drawer";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -132,7 +133,7 @@ function InfoCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-indigo-100 bg-white p-3 shadow-sm">
       <p className="text-xs text-indigo-500">{label}</p>
-      <p className="mt-1 text-xl font-bold text-indigo-600">{value}</p>
+      <p className="mt-1 text-base font-bold text-indigo-600 break-words sm:text-xl">{value}</p>
     </div>
   );
 }
@@ -187,6 +188,7 @@ export default function TuitionDetailsPage() {
     () => false
   );
   const saved = mounted && tuitionId && saveVersion >= 0 ? isTuitionSaved(tuitionId) : false;
+  const savedCount = mounted && saveVersion >= 0 ? readSavedTuitions().length : 0;
 
   const [ratingSummary, setRatingSummary] = useState<RatingSummary>({
     avgRating: 0,
@@ -394,6 +396,19 @@ export default function TuitionDetailsPage() {
   function handleToggleSave() {
     if (!tuitionId) return;
 
+    const alreadySaved = isTuitionSaved(tuitionId);
+    const currentCount = readSavedTuitions().length;
+    const role = String((sessionUser as any)?.role ?? "").toLowerCase();
+    const student = role === "student";
+
+    // Free student bookmark limit: max 2
+    if (!alreadySaved && student && !canBookmark(sessionUser as any, currentCount)) {
+      toast.error(
+        `Free plan limit reached (${currentCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
+      );
+      return;
+    }
+
     const { saved: nextSaved } = toggleSavedTuition({
       id: tuitionId,
       title: tuition?.title?.trim() || "Untitled tuition",
@@ -423,8 +438,10 @@ export default function TuitionDetailsPage() {
 
   // Role check (mock/simple): only signed-in students can apply.
   // TODO: replace with your real auth/role guard when the application flow is finalized.
-  const role = String(sessionUser?.role ?? "").toLowerCase();
+  const role = String((sessionUser as any)?.role ?? "").toLowerCase();
   const isStudent = role === "student";
+  const bookmarkLimitReached =
+    mounted && !saved && isStudent && !canBookmark(sessionUser as any, savedCount);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-indigo-50/40">
@@ -524,7 +541,7 @@ export default function TuitionDetailsPage() {
               </div>
 
               {/* Title */}
-              <h1 className="mt-3 text-3xl font-bold text-slate-900">{title}</h1>
+              <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">{title}</h1>
 
               {/* Info cards */}
               <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -770,11 +787,11 @@ export default function TuitionDetailsPage() {
                         />
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <Button
                           type="submit"
                           disabled={submitting}
-                          className="h-11 flex-1 rounded-full bg-amber-500 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
+                          className="h-11 w-full flex-1 rounded-full bg-amber-500 font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
                         >
                           {submitting ? (
                             <>
@@ -789,10 +806,16 @@ export default function TuitionDetailsPage() {
                           type="button"
                           variant="outline"
                           onClick={handleToggleSave}
+                          disabled={bookmarkLimitReached}
                           aria-pressed={saved}
                           aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                          title={
+                            bookmarkLimitReached
+                              ? `Free plan limit reached (${savedCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
+                              : undefined
+                          }
                           className={cn(
-                            "h-11 shrink-0 rounded-full border-indigo-200 px-4 font-semibold",
+                            "h-11 w-full rounded-full border-indigo-200 px-4 font-semibold sm:w-auto sm:shrink-0",
                             saved
                               ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                               : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
@@ -805,6 +828,11 @@ export default function TuitionDetailsPage() {
                           {saved ? "Saved" : "Save"}
                         </Button>
                       </div>
+                      {bookmarkLimitReached && (
+                        <p className="text-xs text-red-600">
+                          Free plan limit reached ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.
+                        </p>
+                      )}
                     </form>
                   </CardContent>
                 </Card>
@@ -843,12 +871,12 @@ export default function TuitionDetailsPage() {
                         placeholder="Learning note"
                         className="border-indigo-100 bg-slate-50"
                       />
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                         <Button
                           type="button"
                           disabled
                           className={cn(
-                            "h-11 flex-1 cursor-not-allowed rounded-full bg-amber-300/60 font-semibold text-amber-900/60",
+                            "h-11 w-full flex-1 cursor-not-allowed rounded-full bg-amber-300/60 font-semibold text-amber-900/60",
                             "hover:bg-amber-300/60"
                           )}
                         >
@@ -858,10 +886,16 @@ export default function TuitionDetailsPage() {
                           type="button"
                           variant="outline"
                           onClick={handleToggleSave}
+                          disabled={bookmarkLimitReached}
                           aria-pressed={saved}
                           aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                          title={
+                            bookmarkLimitReached
+                              ? `Free plan limit reached (${savedCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
+                              : undefined
+                          }
                           className={cn(
-                            "h-11 shrink-0 rounded-full border-indigo-200 px-4 font-semibold",
+                            "h-11 w-full rounded-full border-indigo-200 px-4 font-semibold sm:w-auto sm:shrink-0",
                             saved
                               ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                               : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
@@ -874,6 +908,11 @@ export default function TuitionDetailsPage() {
                           {saved ? "Saved" : "Save"}
                         </Button>
                       </div>
+                      {bookmarkLimitReached && (
+                        <p className="text-xs text-red-600">
+                          Free plan limit reached ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.
+                        </p>
+                      )}
                     </div>
                   </CardContent>
                 </Card>

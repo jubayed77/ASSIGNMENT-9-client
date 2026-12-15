@@ -168,43 +168,46 @@ export function Banner() {
               </div>
             </CarouselItem>
           ) : (
-            <CarouselItem>
-              <div className="relative flex min-h-[420px] flex-col justify-center gap-5 px-6 py-12 sm:px-10 md:min-h-[480px] md:px-24 md:py-16">
-                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white">
-                  <span className="size-2 rounded-full bg-amber-400" />
-                  Get started on MentorLagbe
+            bannerSlides.map((slide) => (
+              <CarouselItem key={slide.title}>
+                <div className="relative flex min-h-[420px] flex-col justify-center gap-5 px-6 py-12 sm:px-10 md:min-h-[480px] md:px-24 md:py-16">
+                  <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium text-white">
+                    <span className="size-2 rounded-full bg-amber-400" />
+                    {slide.badge}
+                  </div>
+                  <h1 className={headingClassName}>
+                    {slide.title.split(slide.highlight)[0]}
+                    <span className="text-amber-400">{slide.highlight}</span>
+                    {slide.title.split(slide.highlight)[1] ?? ""}
+                  </h1>
+                  <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
+                    {slide.description}
+                  </p>
+                  <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                    <Link
+                      href={slide.primaryCta.href}
+                      className={buttonVariants({
+                        className:
+                          "h-11 w-full rounded-full bg-amber-400 px-7 font-semibold text-black hover:bg-amber-500 sm:w-auto",
+                      })}
+                    >
+                      {slide.primaryCta.label}
+                      <ArrowRight className="ml-1 h-4 w-4" />
+                    </Link>
+                    <Link
+                      href={slide.secondaryCta.href}
+                      className={buttonVariants({
+                        variant: "outline",
+                        className:
+                          "h-11 w-full rounded-full border-white bg-transparent px-7 font-semibold text-white hover:bg-white/10 hover:text-white dark:border-white dark:bg-transparent dark:hover:bg-white/10 sm:w-auto",
+                      })}
+                    >
+                      {slide.secondaryCta.label}
+                    </Link>
+                  </div>
                 </div>
-                <h1 className={headingClassName}>
-                  Learn smarter with the right{" "}
-                  <span className="text-amber-400">mentor</span> by your side
-                </h1>
-                <p className="max-w-xl text-sm leading-relaxed text-white/80 sm:text-base md:text-lg">
-                  Join as a student to find mentors and batches, or become a mentor to share your knowledge and earn.
-                </p>
-                <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-                  <Link
-                    href="/signup?role=mentor"
-                    className={buttonVariants({
-                      className:
-                        "h-11 w-full rounded-full bg-amber-400 px-7 font-semibold text-black hover:bg-amber-500 sm:w-auto",
-                    })}
-                  >
-                    Become a Mentor
-                    <ArrowRight className="ml-1 h-4 w-4" />
-                  </Link>
-                  <Link
-                    href="/signup?role=student"
-                    className={buttonVariants({
-                      variant: "outline",
-                      className:
-                        "h-11 w-full rounded-full border-white bg-transparent px-7 font-semibold text-white hover:bg-white/10 hover:text-white dark:border-white dark:bg-transparent dark:hover:bg-white/10 sm:w-auto",
-                    })}
-                  >
-                    Become a Student
-                  </Link>
-                </div>
-              </div>
-            </CarouselItem>
+              </CarouselItem>
+            ))
           )}
         </CarouselContent>
 

@@ -96,7 +96,7 @@ export const mockTransactions: MockTransaction[] = [
     id: "tx-5",
     userId: "user-mentor",
     userName: "Karim Ahmed",
-    description: "Premium mentor subscription",
+    description: "Pro Tutor — Lifetime access",
     amount: 19,
     status: "pending",
     date: "2026-12-01",

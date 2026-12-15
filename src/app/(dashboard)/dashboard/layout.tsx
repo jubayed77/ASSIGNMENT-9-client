@@ -15,6 +15,8 @@ import {
   type Role,
 } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
+import { isPremium } from "@/lib/planLimits";
+import { PlanBadge } from "@/components/PlanBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -87,7 +89,10 @@ function SidebarContent({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
+          <div className="flex items-center gap-2">
+            <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
+            {premium && <PlanBadge plan="pro" className="px-1.5 py-0 text-[10px]" />}
+          </div>
           <p className="truncate text-xs font-medium text-indigo-500 dark:text-indigo-300">
             {subtitle}
           </p>
@@ -189,7 +194,7 @@ export default function DashboardLayout({
 
   if (isPending || !user) return <DashboardSkeleton />;
 
-  const premium = user.premium === true;
+  const premium = isPremium(user);
   const title =
     pathname === "/dashboard/users"
       ? "User Management"

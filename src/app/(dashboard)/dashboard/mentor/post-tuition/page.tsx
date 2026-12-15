@@ -1,12 +1,18 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
+import {
+  FREE_TUTOR_TUITION_LIMIT,
+  canPostTuition,
+  isPremium,
+  tuitionLimitText,
+} from "@/lib/planLimits"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,6 +24,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
 
 // ─── Dropdown options ──────────────────────────────────────
 const SUBJECTS = ["Mathematics", "Physics", "Chemistry", "English", "Programming"]
@@ -68,6 +76,40 @@ export default function PostTuitionPage() {
   const { data: session } = authClient.useSession()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [myTuitionCount, setMyTuitionCount] = useState(0)
+  const [countLoading, setCountLoading] = useState(true)
+
+  const user = session?.user
+  const premium = isPremium(user)
+  const limitReached = !canPostTuition(user, myTuitionCount)
+
+  // Load how many tuitions this tutor already posted (used for free-plan limit)
+  useEffect(() => {
+    async function loadCount() {
+      if (!user) return
+      try {
+        const res = await fetch(`${API_BASE}/mentor-tuition-post`, { cache: "no-store" })
+        const data = await res.json()
+        const list = Array.isArray(data) ? data : []
+        const mine = list.filter((t: any) => {
+          const sameId = user.id && t?.mentorId && String(t.mentorId) === String(user.id)
+          const sameEmail =
+            user.email &&
+            t?.mentorEmail &&
+            String(t.mentorEmail).toLowerCase() === String(user.email).toLowerCase()
+          return sameId || sameEmail
+        })
+        setMyTuitionCount(mine.length)
+      } catch {
+        // If count fails, keep 0 (backend will still enforce)
+        setMyTuitionCount(0)
+      } finally {
+        setCountLoading(false)
+      }
+    }
+
+    loadCount()
+  }, [user?.id, user?.email])
 
   const [form, setForm] = useState({
     title: "",
@@ -139,6 +181,14 @@ export default function PostTuitionPage() {
     e.preventDefault()
     if (!validate()) return
 
+    // Frontend plan limit check (backend must enforce too)
+    if (!canPostTuition(user, myTuitionCount)) {
+      toast.error(
+        `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT}). Upgrade to Premium to post unlimited tuitions.`
+      )
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -156,21 +206,24 @@ export default function PostTuitionPage() {
         createdAt: new Date().toISOString(),
       }
 
-      const res = await fetch("http://localhost:8000/mentor-tuition-post", {
+      const res = await fetch(`${API_BASE}/mentor-tuition-post`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       })
 
-      if (!res.ok) throw new Error("Failed to post tuition")
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.message || "Failed to post tuition")
+      }
 
       toast.success("Tuition posted", {
         description: "Your tuition listing has been submitted for review.",
       })
       router.push("/dashboard/my-tuitions")
-    } catch {
+    } catch (error: any) {
       toast.error("Failed to post tuition", {
-        description: "Something went wrong. Please try again.",
+        description: error?.message || "Something went wrong. Please try again.",
       })
     } finally {
       setIsSubmitting(false)
@@ -179,9 +232,24 @@ export default function PostTuitionPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <h2 className="text-xl font-bold text-foreground sm:text-2xl">
-        Post a Tuition
-      </h2>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+          Post a Tuition
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Usage:{" "}
+          <span className={limitReached ? "font-semibold text-red-600" : "font-semibold text-foreground"}>
+            {countLoading ? "..." : tuitionLimitText(user, myTuitionCount)}
+          </span>
+        </p>
+      </div>
+
+      {limitReached && !countLoading && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
+          Upgrade to Premium to post unlimited tuitions.
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="space-y-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm sm:p-5">
@@ -436,7 +504,7 @@ export default function PostTuitionPage() {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || limitReached || countLoading}
               className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
             >
               {isSubmitting ? (
