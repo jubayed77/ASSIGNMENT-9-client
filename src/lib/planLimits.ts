@@ -126,3 +126,62 @@ export const planConfig: PlanConfig[] = [
     ],
   },
 ];
+
+// ─── Shared plan lookup ──────────────────────────────────────────────
+// Single source of truth for plan names/prices/features. Both the /pricing
+// page (via `planConfig`) and <UpgradePlanModal /> (via `PLANS`) read from
+// here, so a price change only ever happens in one place.
+
+function planByType(type: PlanType): PlanConfig {
+  const found = planConfig.find((plan) => plan.type === type);
+  if (!found) throw new Error(`Missing plan config for "${type}"`);
+  return found;
+}
+
+export const PLANS: Record<PlanType, PlanConfig> = {
+  free: planByType("free"),
+  "pro-tutor": planByType("pro-tutor"),
+  "pro-student": planByType("pro-student"),
+};
+
+// ─── Upgrade modal data ──────────────────────────────────────────────
+export type UpgradeRole = "student" | "tutor";
+
+/** Which Pro plan a role upgrades to. */
+export function proPlanTypeForRole(role: UpgradeRole): "pro-tutor" | "pro-student" {
+  return role === "tutor" ? "pro-tutor" : "pro-student";
+}
+
+/**
+ * Short feature lists shown inside the <UpgradePlanModal /> plan cards.
+ * Deliberately trimmed down from `planConfig` so the popup stays scannable.
+ */
+export const UPGRADE_MODAL_FEATURES: Record<
+  UpgradeRole,
+  { free: PlanFeature[]; pro: PlanFeature[] }
+> = {
+  student: {
+    free: [
+      { text: `Up to ${FREE_STUDENT_BOOKMARK_LIMIT} bookmarks`, included: true },
+      { text: "Standard visibility", included: true },
+      { text: "No Premium badge", included: false },
+    ],
+    pro: [
+      { text: "Unlimited bookmarks", included: true },
+      { text: "Priority booking", included: true },
+      { text: "Premium badge on profile", included: true },
+    ],
+  },
+  tutor: {
+    free: [
+      { text: `Up to ${FREE_TUTOR_TUITION_LIMIT} tuition posts`, included: true },
+      { text: "Standard listing", included: true },
+      { text: "No Verified badge", included: false },
+    ],
+    pro: [
+      { text: "Unlimited tuition posts", included: true },
+      { text: "Verified Pro badge", included: true },
+      { text: "Priority listing & search boost", included: true },
+    ],
+  },
+};

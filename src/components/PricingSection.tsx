@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Check, Crown, Lock, Star, X } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
@@ -11,6 +10,7 @@ import {
   type PlanConfig,
   type PlanType,
 } from "@/lib/planLimits";
+import { useStripeCheckout, type CheckoutPlanType } from "@/lib/stripeCheckout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -108,19 +108,8 @@ export function PricingSection() {
   // Guard against a stale module graph during dev hot-reload.
   const plans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
 
-  function handleSubscribe(planType: Extract<PlanType, "pro-tutor" | "pro-student">) {
-    if (!session) {
-      router.push("/sign-in");
-      return;
-    }
-
-    toast.info("Connecting to Stripe checkout...");
-
-    // TODO: Replace with axios.post('/api/create-checkout-session', ...)
-    //       const { data } = await axios.post("/api/create-checkout-session", { planType });
-    //       window.location.href = data.url; // Stripe checkout URL
-    void planType;
-  }
+  // Shared checkout logic — also used by <UpgradePlanModal />.
+  const handleStripeCheckout = useStripeCheckout();
 
   function handleAction(state: ButtonState, planType: PlanType) {
     if (state.action === "signup") {
@@ -132,7 +121,7 @@ export function PricingSection() {
       return;
     }
     if (state.action === "subscribe") {
-      handleSubscribe(planType as "pro-tutor" | "pro-student");
+      handleStripeCheckout(planType as CheckoutPlanType);
     }
   }
 

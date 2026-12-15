@@ -10,14 +10,20 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { AlertCircle, Bookmark, ChevronRight, Loader2, RefreshCw, Star } from "lucide-react";
+import { AlertCircle, Bookmark, ChevronRight, Crown, Loader2, RefreshCw, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { isTuitionSaved, readSavedTuitions, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
-import { canBookmark, FREE_STUDENT_BOOKMARK_LIMIT, isPremium } from "@/lib/planLimits";
+import {
+  canBookmark,
+  FREE_STUDENT_BOOKMARK_LIMIT,
+  getPlan,
+  type PlanUser,
+} from "@/lib/planLimits";
 import { RatingDrawer } from "@/components/rating-drawer";
+import { UpgradePlanModal } from "@/components/UpgradePlanModal";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -174,6 +180,10 @@ export default function TuitionDetailsPage() {
 
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const sessionUser = session?.user;
+  // Typed view of the user for the plan helpers (the better-auth base user
+  // type does not declare `role` / `plan` / `premium`).
+  const planUser = sessionUser as unknown as PlanUser | undefined;
+  const currentPlan = getPlan(planUser);
 
   const [tuition, setTuition] = useState<Tuition | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -182,6 +192,7 @@ export default function TuitionDetailsPage() {
   const [form, setForm] = useState<ApplyForm>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [saveVersion, setSaveVersion] = useState(0);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -393,19 +404,32 @@ export default function TuitionDetailsPage() {
     }
   }
 
+  /**
+   * Free student hit the bookmark limit → open the upgrade popup + error toast.
+   *
+   * Bookmarks are still stored client-side today, so the local limit check
+   * below is the "403". When a server-side bookmark API is added, call this
+   * from its HTTP 403 branch as well:
+   *   if (response.status === 403) openBookmarkLimitReached();
+   */
+  function openBookmarkLimitReached(count: number) {
+    toast.error(
+      `Free plan limit reached (${count}/${FREE_STUDENT_BOOKMARK_LIMIT}).`,
+      { description: "Upgrade to Premium for unlimited bookmarks." }
+    );
+    setUpgradeOpen(true);
+  }
+
   function handleToggleSave() {
     if (!tuitionId) return;
 
     const alreadySaved = isTuitionSaved(tuitionId);
     const currentCount = readSavedTuitions().length;
-    const role = String((sessionUser as any)?.role ?? "").toLowerCase();
-    const student = role === "student";
+    const student = (planUser?.role ?? "").toLowerCase() === "student";
 
     // Free student bookmark limit: max 2
-    if (!alreadySaved && student && !canBookmark(sessionUser as any, currentCount)) {
-      toast.error(
-        `Free plan limit reached (${currentCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
-      );
+    if (!alreadySaved && student && !canBookmark(planUser, currentCount)) {
+      openBookmarkLimitReached(currentCount);
       return;
     }
 
@@ -438,10 +462,10 @@ export default function TuitionDetailsPage() {
 
   // Role check (mock/simple): only signed-in students can apply.
   // TODO: replace with your real auth/role guard when the application flow is finalized.
-  const role = String((sessionUser as any)?.role ?? "").toLowerCase();
+  const role = (planUser?.role ?? "").toLowerCase();
   const isStudent = role === "student";
   const bookmarkLimitReached =
-    mounted && !saved && isStudent && !canBookmark(sessionUser as any, savedCount);
+    mounted && !saved && isStudent && !canBookmark(planUser, savedCount);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-indigo-50/40">
@@ -808,7 +832,13 @@ export default function TuitionDetailsPage() {
                           onClick={handleToggleSave}
                           disabled={bookmarkLimitReached}
                           aria-pressed={saved}
-                          aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                          aria-label={
+                            bookmarkLimitReached
+                              ? "Bookmark limit reached"
+                              : saved
+                                ? "Remove from saved tuitions"
+                                : "Save tuition"
+                          }
                           title={
                             bookmarkLimitReached
                               ? `Free plan limit reached (${savedCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
@@ -825,14 +855,30 @@ export default function TuitionDetailsPage() {
                             data-icon="inline-start"
                             className={cn(saved && "fill-current")}
                           />
-                          {saved ? "Saved" : "Save"}
+                          {bookmarkLimitReached
+                            ? "Limit Reached"
+                            : saved
+                              ? "Saved"
+                              : "Save"}
                         </Button>
                       </div>
-                      {bookmarkLimitReached && (
-                        <p className="text-xs text-red-600">
-                          Free plan limit reached ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.
-                        </p>
-                      )}
+                      {bookmarkLimitReached ? (
+                        <div className="space-y-2">
+                          <p className="text-xs text-red-600">
+                            Free plan limit reached ({savedCount}/
+                            {FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for
+                            unlimited bookmarks.
+                          </p>
+                          <Button
+                            type="button"
+                            onClick={() => setUpgradeOpen(true)}
+                            className="h-11 w-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-white shadow-lg shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600 sm:w-auto"
+                          >
+                            <Crown data-icon="inline-start" />
+                            Upgrade to Premium
+                          </Button>
+                        </div>
+                      ) : null}
                     </form>
                   </CardContent>
                 </Card>
@@ -928,6 +974,16 @@ export default function TuitionDetailsPage() {
           </div>
         </div>
       ) : null}
+
+      {/* Quick-upgrade popup — shown when the free bookmark limit is hit */}
+      <UpgradePlanModal
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        role="student"
+        currentPlan={currentPlan}
+        limit={FREE_STUDENT_BOOKMARK_LIMIT}
+        usedCount={savedCount}
+      />
     </div>
   );
 }

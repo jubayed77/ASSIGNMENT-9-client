@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Crown, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
@@ -11,8 +11,9 @@ import {
   FREE_TUTOR_TUITION_LIMIT,
   canPostTuition,
   isPremium,
-  tuitionLimitText,
 } from "@/lib/planLimits"
+import { UpgradePlanModal } from "@/components/UpgradePlanModal"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -78,6 +79,7 @@ export default function PostTuitionPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [myTuitionCount, setMyTuitionCount] = useState(0)
   const [countLoading, setCountLoading] = useState(true)
+  const [upgradeOpen, setUpgradeOpen] = useState(false)
 
   const user = session?.user
   const premium = isPremium(user)
@@ -212,6 +214,16 @@ export default function PostTuitionPage() {
         body: JSON.stringify(payload),
       })
 
+      if (res.status === 403) {
+        // Backend enforced the free-plan limit → open the upgrade popup.
+        setUpgradeOpen(true)
+        toast.error(
+          `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT}).`,
+          { description: "Upgrade to Premium to post unlimited tuitions." }
+        )
+        return
+      }
+
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
         throw new Error(err?.message || "Failed to post tuition")
@@ -236,18 +248,42 @@ export default function PostTuitionPage() {
         <h2 className="text-xl font-bold text-foreground sm:text-2xl">
           Post a Tuition
         </h2>
-        <p className="text-sm text-muted-foreground">
-          Usage:{" "}
-          <span className={limitReached ? "font-semibold text-red-600" : "font-semibold text-foreground"}>
-            {countLoading ? "..." : tuitionLimitText(user, myTuitionCount)}
-          </span>
-        </p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Usage</span>
+          <Badge
+            className={cn(
+              "h-6 rounded-full px-3 text-xs font-semibold",
+              countLoading
+                ? "bg-muted text-muted-foreground"
+                : premium
+                  ? "bg-emerald-100 text-emerald-700"
+                  : limitReached
+                    ? "bg-red-100 text-red-700"
+                    : "bg-indigo-100 text-indigo-700"
+            )}
+          >
+            {countLoading
+              ? "..."
+              : premium
+                ? "Unlimited"
+                : `${myTuitionCount} / ${FREE_TUTOR_TUITION_LIMIT} used`}
+          </Badge>
+        </div>
       </div>
 
       {limitReached && !countLoading && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
-          Upgrade to Premium to post unlimited tuitions.
+        <div className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
+          </p>
+          <Button
+            type="button"
+            onClick={() => setUpgradeOpen(true)}
+            className="h-9 shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 font-semibold text-white shadow-md shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
+          >
+            <Crown data-icon="inline-start" />
+            Upgrade to Premium
+          </Button>
         </div>
       )}
 
@@ -505,6 +541,11 @@ export default function PostTuitionPage() {
             <Button
               type="submit"
               disabled={isSubmitting || limitReached || countLoading}
+              title={
+                limitReached
+                  ? `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT})`
+                  : undefined
+              }
               className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
             >
               {isSubmitting ? (
@@ -516,9 +557,25 @@ export default function PostTuitionPage() {
                 "Post Tuition"
               )}
             </Button>
+            {limitReached && !countLoading ? (
+              <p className="text-xs font-medium text-red-600 sm:col-span-2">
+                Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
+                Upgrade to Premium to post unlimited tuitions.
+              </p>
+            ) : null}
           </div>
         </div>
       </form>
+
+      {/* Quick-upgrade popup — shown when the free post limit is hit */}
+      <UpgradePlanModal
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        role="tutor"
+        currentPlan={premium ? "pro" : "free"}
+        limit={FREE_TUTOR_TUITION_LIMIT}
+        usedCount={myTuitionCount}
+      />
     </div>
   )
 }

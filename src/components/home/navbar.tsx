@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
@@ -7,6 +8,7 @@ import { useState } from "react"
 import { CalendarDays, Check, LogOut, Menu, ShieldCheck, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
+import { BANNER_CONFIG } from "@/lib/banners"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -274,10 +276,15 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
-            <span className="text-lg font-bold text-white">M</span>
-          </div>
-          <span className="text-xl font-bold text-foreground">MentorLagbe</span>
+          <Image
+            src={BANNER_CONFIG.navbarLogo}
+            alt="MentorLagbe logo"
+            width={120}
+            height={120}
+            priority
+            className="h-25 w-auto rounded-lg object-contain"
+          />
+          {/* <span className="text-xl font-bold text-foreground">MentorLagbe</span> */}
         </Link>
 
         {/* Desktop Navigation */}
