@@ -61,7 +61,7 @@ const FooterPage = () => {
             <h3 className="text-white font-semibold mb-5">Quick Links</h3>
             <ul className="space-y-3 text-sm">
               <li><Link href="/" className="hover:text-white transition-colors">Home</Link></li>
-              <li><Link href="/tuitions" className="hover:text-white transition-colors">Browse Tuitions</Link></li>
+              <li><Link href="/browse-tuitions" className="hover:text-white transition-colors">Browse Tuitions</Link></li>
               <li><Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link></li>
               <li><Link href="/how-it-works" className="hover:text-white transition-colors">How It Works</Link></li>
               <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>

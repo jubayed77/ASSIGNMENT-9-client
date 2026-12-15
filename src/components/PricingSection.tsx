@@ -100,13 +100,34 @@ function PlanSkeletonCard({ highlighted }: { highlighted: boolean }) {
   );
 }
 
+function normalizeRole(role: string | null | undefined): "guest" | "student" | "mentor" | "admin" {
+  const r = (role ?? "").trim().toLowerCase();
+  if (r === "student") return "student";
+  if (r === "tutor" || r === "mentor") return "mentor";
+  if (r === "admin") return "admin";
+  return "guest";
+}
+
+function visiblePlansForRole(role: "guest" | "student" | "mentor" | "admin", plans: PlanConfig[]): PlanConfig[] {
+  if (role === "student") {
+    return plans.filter((p) => p.type === "free" || p.type === "pro-student");
+  }
+  if (role === "mentor") {
+    return plans.filter((p) => p.type === "free" || p.type === "pro-tutor");
+  }
+  // guest/admin: show all plans
+  return plans;
+}
+
 export function PricingSection() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const loggedIn = Boolean(session);
+  const role = normalizeRole(user?.role);
   // Guard against a stale module graph during dev hot-reload.
-  const plans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
+  const allPlans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
+  const plans = visiblePlansForRole(role, allPlans);
 
   // Shared checkout logic — also used by <UpgradePlanModal />.
   const handleStripeCheckout = useStripeCheckout();
@@ -147,9 +168,13 @@ export function PricingSection() {
         </div>
 
         {/* Cards */}
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 ${
+            plans.length > 2 ? "lg:grid-cols-3" : "lg:max-w-4xl lg:mx-auto"
+          }`}
+        >
           {isPending
-            ? plans.map((plan) => (
+            ? (plans.length > 0 ? plans : allPlans).map((plan) => (
                 <PlanSkeletonCard key={plan.type} highlighted={plan.highlighted} />
               ))
             : plans.map((plan) => {

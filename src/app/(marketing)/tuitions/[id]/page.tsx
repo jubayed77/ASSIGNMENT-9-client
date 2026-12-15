@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   useEffect,
   useState,
@@ -19,11 +19,9 @@ import { cn } from "@/lib/utils";
 import {
   canBookmark,
   FREE_STUDENT_BOOKMARK_LIMIT,
-  getPlan,
   type PlanUser,
 } from "@/lib/planLimits";
 import { RatingDrawer } from "@/components/rating-drawer";
-import { UpgradePlanModal } from "@/components/UpgradePlanModal";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -176,6 +174,7 @@ function LoadingState() {
 
 export default function TuitionDetailsPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const tuitionId = typeof params?.id === "string" ? params.id : "";
 
   const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -183,7 +182,6 @@ export default function TuitionDetailsPage() {
   // Typed view of the user for the plan helpers (the better-auth base user
   // type does not declare `role` / `plan` / `premium`).
   const planUser = sessionUser as unknown as PlanUser | undefined;
-  const currentPlan = getPlan(planUser);
 
   const [tuition, setTuition] = useState<Tuition | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -192,7 +190,6 @@ export default function TuitionDetailsPage() {
   const [form, setForm] = useState<ApplyForm>(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [saveVersion, setSaveVersion] = useState(0);
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -404,20 +401,11 @@ export default function TuitionDetailsPage() {
     }
   }
 
-  /**
-   * Free student hit the bookmark limit → open the upgrade popup + error toast.
-   *
-   * Bookmarks are still stored client-side today, so the local limit check
-   * below is the "403". When a server-side bookmark API is added, call this
-   * from its HTTP 403 branch as well:
-   *   if (response.status === 403) openBookmarkLimitReached();
-   */
-  function openBookmarkLimitReached(count: number) {
-    toast.error(
-      `Free plan limit reached (${count}/${FREE_STUDENT_BOOKMARK_LIMIT}).`,
-      { description: "Upgrade to Premium for unlimited bookmarks." }
-    );
-    setUpgradeOpen(true);
+  function goToPricingForSaveLimit() {
+    toast.error("Your free save limit is finished.", {
+      description: "To save more tuitions, please pay and upgrade to Premium.",
+    });
+    router.push("/pricing");
   }
 
   function handleToggleSave() {
@@ -427,9 +415,9 @@ export default function TuitionDetailsPage() {
     const currentCount = readSavedTuitions().length;
     const student = (planUser?.role ?? "").toLowerCase() === "student";
 
-    // Free student bookmark limit: max 2
+    // Free student save limit reached
     if (!alreadySaved && student && !canBookmark(planUser, currentCount)) {
-      openBookmarkLimitReached(currentCount);
+      goToPricingForSaveLimit();
       return;
     }
 
@@ -450,11 +438,7 @@ export default function TuitionDetailsPage() {
     });
 
     setSaveVersion((value) => value + 1);
-    toast.success(nextSaved ? "Tuition saved" : "Removed from saved", {
-      description: nextSaved
-        ? "You can find it in Saved Tuitions."
-        : "This tuition was removed from your saved list.",
-    });
+    toast.success(nextSaved ? "Tuition saved" : "Removed from saved");
   }
 
   const title = tuition?.title?.trim() || "Tuition details";
@@ -829,49 +813,37 @@ export default function TuitionDetailsPage() {
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={handleToggleSave}
-                          disabled={bookmarkLimitReached}
+                          onClick={bookmarkLimitReached ? goToPricingForSaveLimit : handleToggleSave}
                           aria-pressed={saved}
-                          aria-label={
-                            bookmarkLimitReached
-                              ? "Bookmark limit reached"
-                              : saved
-                                ? "Remove from saved tuitions"
-                                : "Save tuition"
-                          }
-                          title={
-                            bookmarkLimitReached
-                              ? `Free plan limit reached (${savedCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
-                              : undefined
-                          }
                           className={cn(
                             "h-11 w-full rounded-full border-indigo-200 px-4 font-semibold sm:w-auto sm:shrink-0",
                             saved
                               ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-                              : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                              : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700",
+                            bookmarkLimitReached &&
+                              "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:text-amber-900"
                           )}
                         >
-                          <Bookmark
-                            data-icon="inline-start"
-                            className={cn(saved && "fill-current")}
-                          />
-                          {bookmarkLimitReached
-                            ? "Limit Reached"
-                            : saved
-                              ? "Saved"
-                              : "Save"}
+                          {bookmarkLimitReached ? (
+                            <Crown data-icon="inline-start" className="text-amber-600" />
+                          ) : (
+                            <Bookmark
+                              data-icon="inline-start"
+                              className={cn(saved && "fill-current")}
+                            />
+                          )}
+                          {bookmarkLimitReached ? "Pro to Save" : saved ? "Saved" : "Save"}
                         </Button>
                       </div>
                       {bookmarkLimitReached ? (
                         <div className="space-y-2">
                           <p className="text-xs text-red-600">
-                            Free plan limit reached ({savedCount}/
-                            {FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for
-                            unlimited bookmarks.
+                            Your free save limit is finished ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}).
+                            To save more, pay and upgrade to Premium.
                           </p>
                           <Button
                             type="button"
-                            onClick={() => setUpgradeOpen(true)}
+                            onClick={goToPricingForSaveLimit}
                             className="h-11 w-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-white shadow-lg shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600 sm:w-auto"
                           >
                             <Crown data-icon="inline-start" />
@@ -975,15 +947,6 @@ export default function TuitionDetailsPage() {
         </div>
       ) : null}
 
-      {/* Quick-upgrade popup — shown when the free bookmark limit is hit */}
-      <UpgradePlanModal
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        role="student"
-        currentPlan={currentPlan}
-        limit={FREE_STUDENT_BOOKMARK_LIMIT}
-        usedCount={savedCount}
-      />
     </div>
   );
 }

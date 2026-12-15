@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import { BANNER_CONFIG, getBannersForRole } from "@/lib/banners";
@@ -39,6 +41,33 @@ function roleLabel(role: string | null | undefined): string {
   return "MentorLagbe";
 }
 
+type BannerCta = { label: string; href: string };
+
+function getBannerCta(role: string | null | undefined): BannerCta {
+  const normalized = (role ?? "").trim().toLowerCase();
+  if (normalized === "admin") return { label: "Go to Dashboard", href: "/dashboard" };
+  if (normalized === "tutor" || normalized === "mentor") {
+    return { label: "Post Tuition", href: "/dashboard/mentor/post-tuition" };
+  }
+  // student + guest (not logged in)
+  return { label: "Find Tuitions", href: "/browse-tuitions" };
+}
+
+function BannerCtaButton({ cta }: { cta: BannerCta }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end p-5 sm:p-8">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+      <Link
+        href={cta.href}
+        className="pointer-events-auto relative inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-semibold text-slate-900 shadow-lg transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+      >
+        {cta.label}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
 /**
  * Role-based hero banner.
  *
@@ -54,6 +83,7 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
   const { data: session, isPending } = authClient.useSession();
   const role = (session?.user as { role?: string | null } | undefined)?.role;
   const label = roleLabel(role);
+  const cta = getBannerCta(role);
 
   const [api, setApi] = React.useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = React.useState(0);
@@ -128,6 +158,7 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
           sizes="(max-width: 768px) 100vw, 1280px"
           className="object-cover"
         />
+        <BannerCtaButton cta={cta} />
       </div>
     );
   }
@@ -164,7 +195,7 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
       <CarouselNext className="right-3 z-10 border-white/40 bg-black/25 text-white hover:bg-black/45 hover:text-white md:right-4" />
 
       {/* Pagination dots */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex items-center justify-center gap-2">
+      <div className="pointer-events-none absolute inset-x-0 bottom-16 z-10 flex items-center justify-center gap-2 sm:bottom-5">
         {Array.from({ length: slideCount }).map((_, index) => {
           const isActive = index === currentSlide;
           return (
@@ -182,6 +213,8 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
           );
         })}
       </div>
+
+      <BannerCtaButton cta={cta} />
     </Carousel>
   );
 }

@@ -12,7 +12,7 @@ import {
   canPostTuition,
   isPremium,
 } from "@/lib/planLimits"
-import { UpgradePlanModal } from "@/components/UpgradePlanModal"
+// Upgrade prompt navigates to the pricing page.
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -79,7 +79,6 @@ export default function PostTuitionPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [myTuitionCount, setMyTuitionCount] = useState(0)
   const [countLoading, setCountLoading] = useState(true)
-  const [upgradeOpen, setUpgradeOpen] = useState(false)
 
   const user = session?.user
   const premium = isPremium(user)
@@ -181,15 +180,17 @@ export default function PostTuitionPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!validate()) return
 
-    // Frontend plan limit check (backend must enforce too)
+    // Free plan limit reached -> go to pricing
     if (!canPostTuition(user, myTuitionCount)) {
-      toast.error(
-        `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT}). Upgrade to Premium to post unlimited tuitions.`
-      )
+      toast.error("Your free post limit is finished.", {
+        description: "If you want to post more tuitions, please pay and upgrade to Premium.",
+      })
+      router.push("/pricing")
       return
     }
+
+    if (!validate()) return
 
     setIsSubmitting(true)
 
@@ -215,12 +216,10 @@ export default function PostTuitionPage() {
       })
 
       if (res.status === 403) {
-        // Backend enforced the free-plan limit → open the upgrade popup.
-        setUpgradeOpen(true)
-        toast.error(
-          `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT}).`,
-          { description: "Upgrade to Premium to post unlimited tuitions." }
-        )
+        toast.error("Your free post limit is finished.", {
+          description: "If you want to post more tuitions, please pay and upgrade to Premium.",
+        })
+        router.push("/pricing")
         return
       }
 
@@ -274,11 +273,11 @@ export default function PostTuitionPage() {
       {limitReached && !countLoading && (
         <div className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
+            Your free post limit is finished ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}). Pay to upgrade to Premium.
           </p>
           <Button
             type="button"
-            onClick={() => setUpgradeOpen(true)}
+            onClick={() => router.push("/pricing")}
             className="h-9 shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 font-semibold text-white shadow-md shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
           >
             <Crown data-icon="inline-start" />
@@ -540,12 +539,7 @@ export default function PostTuitionPage() {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || limitReached || countLoading}
-              title={
-                limitReached
-                  ? `Free plan limit reached (${myTuitionCount}/${FREE_TUTOR_TUITION_LIMIT})`
-                  : undefined
-              }
+              disabled={isSubmitting || countLoading}
               className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
             >
               {isSubmitting ? (
@@ -559,23 +553,13 @@ export default function PostTuitionPage() {
             </Button>
             {limitReached && !countLoading ? (
               <p className="text-xs font-medium text-red-600 sm:col-span-2">
-                Free plan limit reached ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}).
-                Upgrade to Premium to post unlimited tuitions.
+                Your free post limit is finished. To post more, please pay and upgrade to Premium.
               </p>
             ) : null}
           </div>
         </div>
       </form>
 
-      {/* Quick-upgrade popup — shown when the free post limit is hit */}
-      <UpgradePlanModal
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        role="tutor"
-        currentPlan={premium ? "pro" : "free"}
-        limit={FREE_TUTOR_TUITION_LIMIT}
-        usedCount={myTuitionCount}
-      />
     </div>
   )
 }
