@@ -6,12 +6,12 @@ const steps = [
   {
     number: 1,
     title: "Sign up",
-    description: "Choose Student or Tutor",
+    description: "Choose Student or Mentor",
   },
   {
     number: 2,
     title: "Post / Search",
-    description: "Tutors post, students filter",
+    description: "Mentors post, students filter",
   },
   {
     number: 3,
@@ -21,7 +21,7 @@ const steps = [
   {
     number: 4,
     title: "Learn",
-    description: "Tutor accepts, class begins",
+    description: "Mentor accepts, class begins",
   },
 ]
 

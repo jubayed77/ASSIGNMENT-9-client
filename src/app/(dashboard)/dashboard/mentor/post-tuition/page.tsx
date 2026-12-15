@@ -8,11 +8,10 @@ import { Crown, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import {
-  FREE_TUTOR_TUITION_LIMIT,
+  FREE_MENTOR_TUITION_LIMIT,
   canPostTuition,
   isPremium,
 } from "@/lib/planLimits"
-// Upgrade prompt navigates to the pricing page.
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -74,7 +73,7 @@ function ChoicePill({
 // ─── Page ──────────────────────────────────────────────────
 export default function PostTuitionPage() {
   const router = useRouter()
-  const { data: session } = authClient.useSession()
+  const { data: session, isPending } = authClient.useSession()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [myTuitionCount, setMyTuitionCount] = useState(0)
@@ -82,21 +81,26 @@ export default function PostTuitionPage() {
 
   const user = session?.user
   const premium = isPremium(user)
-  const limitReached = !canPostTuition(user, myTuitionCount)
+  const isLoading = isPending || countLoading
+  const limitReached = !isLoading && !canPostTuition(user, myTuitionCount)
 
-  // Load how many tuitions this tutor already posted (used for free-plan limit)
+  // Load how many tuitions this mentor already posted
   const userId = user?.id
   const userEmail = user?.email
   useEffect(() => {
     async function loadCount() {
-      if (!userId && !userEmail) return
+      if (!userId && !userEmail) {
+        setCountLoading(false)
+        return
+      }
       try {
         const res = await fetch(`${API_BASE}/mentor-tuition-post`, { cache: "no-store" })
         const data: unknown = await res.json()
         const list = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
         const mine = list.filter((t) => {
-          const mentorId = t["mentorId"]
-          const mentorEmail = t["mentorEmail"]
+          // পুরনো (tutor*) ও নতুন (mentor*) দুই ফিল্ডই ম্যাচ করো
+          const mentorId = t["mentorId"] ?? t["tutorId"]
+          const mentorEmail = t["mentorEmail"] ?? t["tutorEmail"]
           const sameId = userId && mentorId && String(mentorId) === String(userId)
           const sameEmail =
             userEmail &&
@@ -105,8 +109,8 @@ export default function PostTuitionPage() {
           return Boolean(sameId || sameEmail)
         })
         setMyTuitionCount(mine.length)
-      } catch {
-        // If count fails, keep 0 (backend will still enforce)
+      } catch (error) {
+        console.error("Failed to load tuition count:", error)
         setMyTuitionCount(0)
       } finally {
         setCountLoading(false)
@@ -149,8 +153,6 @@ export default function PostTuitionPage() {
     const next = form.classDays.includes(day)
       ? form.classDays.filter((d) => d !== day)
       : [...form.classDays, day]
-
-    // classDays থেকে daysPerWeek অটো সেট করি
     setForm({ ...form, classDays: next, daysPerWeek: String(next.length) })
   }
 
@@ -172,6 +174,8 @@ export default function PostTuitionPage() {
       e.classDays = "Select at least one class day."
     if (Number(form.daysPerWeek) < 1 || Number(form.daysPerWeek) > 7)
       e.daysPerWeek = "Days per week must be between 1 and 7."
+    if (Number(form.daysPerWeek) !== form.classDays.length)
+      e.daysPerWeek = "Days per week must match selected class days."
     if (!form.startTime) e.startTime = "Class start time is required."
     if (!form.endTime) e.endTime = "Class end time is required."
     if (form.description.trim().length < 20)
@@ -185,8 +189,7 @@ export default function PostTuitionPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
 
-    // Free plan limit reached -> go to pricing
-    if (!canPostTuition(user, myTuitionCount)) {
+    if (limitReached) {
       toast.error("Your free post limit is finished.", {
         description: "If you want to post more tuitions, please pay and upgrade to Premium.",
       })
@@ -237,6 +240,7 @@ export default function PostTuitionPage() {
       })
       router.push("/dashboard/my-tuitions")
     } catch (error: unknown) {
+      console.error("Post tuition error:", error)
       const message =
         error instanceof Error ? error.message : "Something went wrong. Please try again."
       toast.error("Failed to post tuition", {
@@ -258,7 +262,7 @@ export default function PostTuitionPage() {
           <Badge
             className={cn(
               "h-6 rounded-full px-3 text-xs font-semibold",
-              countLoading
+              isLoading
                 ? "bg-muted text-muted-foreground"
                 : premium
                   ? "bg-emerald-100 text-emerald-700"
@@ -267,19 +271,19 @@ export default function PostTuitionPage() {
                     : "bg-indigo-100 text-indigo-700"
             )}
           >
-            {countLoading
+            {isLoading
               ? "..."
               : premium
                 ? "Unlimited"
-                : `${myTuitionCount} / ${FREE_TUTOR_TUITION_LIMIT} used`}
+                : `${myTuitionCount} / ${FREE_MENTOR_TUITION_LIMIT} used`}
           </Badge>
         </div>
       </div>
 
-      {limitReached && !countLoading && (
+      {limitReached && !isLoading && (
         <div className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            Your free post limit is finished ({myTuitionCount}/{FREE_TUTOR_TUITION_LIMIT}). Pay to upgrade to Premium.
+            Your free post limit is finished ({myTuitionCount}/{FREE_MENTOR_TUITION_LIMIT}). Pay to upgrade to Premium.
           </p>
           <Button
             type="button"
@@ -444,6 +448,7 @@ export default function PostTuitionPage() {
                 placeholder="e.g. 3"
                 value={form.daysPerWeek}
                 onChange={handleChange}
+                readOnly
               />
               <FieldError message={errors.daysPerWeek} />
             </div>
@@ -533,7 +538,6 @@ export default function PostTuitionPage() {
             <FieldError message={errors.bannerImage} />
           </div>
 
-          {/* Actions */}
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-[1fr_1.25fr]">
             <Button
               type="button"
@@ -545,7 +549,7 @@ export default function PostTuitionPage() {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || countLoading}
+              disabled={isSubmitting || isLoading || limitReached}
               className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
             >
               {isSubmitting ? (
@@ -557,15 +561,9 @@ export default function PostTuitionPage() {
                 "Post Tuition"
               )}
             </Button>
-            {limitReached && !countLoading ? (
-              <p className="text-xs font-medium text-red-600 sm:col-span-2">
-                Your free post limit is finished. To post more, please pay and upgrade to Premium.
-              </p>
-            ) : null}
           </div>
         </div>
       </form>
-
     </div>
   )
 }

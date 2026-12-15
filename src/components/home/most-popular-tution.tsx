@@ -143,7 +143,7 @@ export default function MostPopularTution() {
 
                   {/* Tutor */}
                   <p className="text-xs text-indigo-500">
-                    {tuition.mentorName || "Unknown Tutor"}
+                    {tuition.mentorName || "Unknown Mentor"}
                   </p>
                 </CardHeader>
 

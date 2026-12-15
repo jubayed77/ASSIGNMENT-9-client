@@ -1,17 +1,7 @@
 import { Suspense } from "react";
 
+import { PaymentVerify } from "@/components/PaymentVerify";
 import { PricingSection } from "@/components/PricingSection";
-import { PaymentCanceledToast } from "@/components/PaymentCanceledToast";
-
-type PricingPageSearchParams = {
-  canceled?: string;
-  success?: string;
-  session_id?: string;
-};
-
-type PricingPageProps = {
-  searchParams: Promise<PricingPageSearchParams>;
-};
 
 function PricingFallback() {
   return (
@@ -39,22 +29,12 @@ function PricingFallback() {
 }
 
 /** Pricing / Pro plans page (shares the marketing navbar + footer via the route group). */
-export default async function PricingPage({ searchParams }: PricingPageProps) {
-  const params = await searchParams;
-  const canceled = params.canceled === "true";
-  const success = params.success === "true";
-
-  if (canceled) {
-    console.log(
-      "Order canceled -- continue to shop around and check out when you're ready."
-    );
-  }
-
+export default function PricingPage() {
   return (
     <>
-      {(canceled || success) && (
-        <PaymentCanceledToast canceled={canceled} success={success} />
-      )}
+      <Suspense fallback={null}>
+        <PaymentVerify />
+      </Suspense>
       <Suspense fallback={<PricingFallback />}>
         <PricingSection />
       </Suspense>

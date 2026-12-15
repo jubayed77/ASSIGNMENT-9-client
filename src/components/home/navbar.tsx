@@ -196,14 +196,18 @@ function ProfileInfoDialog({
               <h2 className="text-lg font-bold text-foreground leading-tight">
                 {user.name}
               </h2>
-              <p className="truncate text-sm text-muted-foreground">
+              {user.role?.toLowerCase() !== "admin" && (
+                <div className="mt-1">
+                  <PlanBadge user={user} />
+                </div>
+              )}
+              <p className="truncate text-sm text-muted-foreground mt-1">
                 {user.email}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <Badge variant="secondary">
                   {capitalize(user.role ?? "student")}
                 </Badge>
-                {user.role?.toLowerCase() !== "admin" && <PlanBadge user={user} />}
               </div>
             </div>
           </div>

@@ -411,34 +411,54 @@ export default function TuitionDetailsPage() {
   function handleToggleSave() {
     if (!tuitionId) return;
 
+    // If not logged in, prompt sign in
+    if (!sessionUser) {
+      router.push("/signin");
+      return;
+    }
+
+    const roleLower = (planUser?.role ?? "").toLowerCase();
+    const isStudent = roleLower === "student";
+    const isMentorOrAdmin = roleLower === "mentor" || roleLower === "admin" || roleLower === "tutor";
+
+    // Only students can save
+    if (!isStudent) {
+      toast.error("Only students can save tuitions.");
+      return;
+    }
+
     const alreadySaved = isTuitionSaved(tuitionId);
     const currentCount = readSavedTuitions().length;
-    const student = (planUser?.role ?? "").toLowerCase() === "student";
 
     // Free student save limit reached
-    if (!alreadySaved && student && !canBookmark(planUser, currentCount)) {
+    if (!alreadySaved && !canBookmark(planUser, currentCount)) {
       goToPricingForSaveLimit();
       return;
     }
 
-    const { saved: nextSaved } = toggleSavedTuition({
-      id: tuitionId,
-      title: tuition?.title?.trim() || "Untitled tuition",
-      subject: tuition?.subject?.trim() || "",
-      classLevel: tuition?.classLevel?.trim() || "",
-      mode: tuition?.mode?.trim() || "",
-      location: tuition?.location?.trim() || "",
-      monthlyFee:
-        tuition?.monthlyFee === null || tuition?.monthlyFee === undefined
-          ? null
-          : Number(tuition.monthlyFee),
-      mentorName: tuition?.mentorName?.trim() || "MentorLagbe Mentor",
-      bannerImage: tuition?.bannerImage?.trim() || "",
-      savedAt: new Date().toISOString(),
-    });
+    try {
+      const { saved: nextSaved } = toggleSavedTuition({
+        id: tuitionId,
+        title: tuition?.title?.trim() || "Untitled tuition",
+        subject: tuition?.subject?.trim() || "",
+        classLevel: tuition?.classLevel?.trim() || "",
+        mode: tuition?.mode?.trim() || "",
+        location: tuition?.location?.trim() || "",
+        monthlyFee:
+          tuition?.monthlyFee === null || tuition?.monthlyFee === undefined
+            ? null
+            : Number(tuition.monthlyFee),
+        mentorName: tuition?.mentorName?.trim() || "MentorLagbe Mentor",
+        bannerImage: tuition?.bannerImage?.trim() || "",
+        savedAt: new Date().toISOString(),
+      });
 
-    setSaveVersion((value) => value + 1);
-    toast.success(nextSaved ? "Tuition saved" : "Removed from saved");
+      setSaveVersion((value) => value + 1);
+      toast.success(nextSaved ? "Tuition saved" : "Removed from saved");
+    } catch (e) {
+      // If a future API call returns 403, handle it
+      toast.error("You are not allowed to save tuitions.");
+    }
   }
 
   const title = tuition?.title?.trim() || "Tuition details";
@@ -900,31 +920,41 @@ export default function TuitionDetailsPage() {
                         >
                           Apply Now (disabled)
                         </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={handleToggleSave}
-                          disabled={bookmarkLimitReached}
-                          aria-pressed={saved}
-                          aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
-                          title={
-                            bookmarkLimitReached
-                              ? `Free plan limit reached (${savedCount}/${FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.`
-                              : undefined
+                        {(() => {
+                          const roleLower = (planUser?.role ?? "").toLowerCase();
+                          const isMentorOrAdmin =
+                            roleLower === "mentor" || roleLower === "admin" || roleLower === "tutor";
+                          if (isMentorOrAdmin) {
+                            return (
+                              <p className="text-xs text-red-600 sm:flex-1">
+                                Only students can save tuitions.
+                              </p>
+                            );
                           }
-                          className={cn(
-                            "h-11 w-full rounded-full border-indigo-200 px-4 font-semibold sm:w-auto sm:shrink-0",
-                            saved
-                              ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-                              : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                          )}
-                        >
-                          <Bookmark
-                            data-icon="inline-start"
-                            className={cn(saved && "fill-current")}
-                          />
-                          {saved ? "Saved" : "Save"}
-                        </Button>
+                          // Not logged in: show Save button that redirects to signin on click
+                          return (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleToggleSave}
+                              disabled={bookmarkLimitReached}
+                              aria-pressed={saved}
+                              aria-label={saved ? "Remove from saved tuitions" : "Save tuition"}
+                              className={cn(
+                                "h-11 w-full rounded-full border-indigo-200 px-4 font-semibold sm:w-auto sm:shrink-0",
+                                saved
+                                  ? "border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                                  : "text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                              )}
+                            >
+                              <Bookmark
+                                data-icon="inline-start"
+                                className={cn(saved && "fill-current")}
+                              />
+                              {saved ? "Saved" : "Save"}
+                            </Button>
+                          );
+                        })()}
                       </div>
                       {bookmarkLimitReached && (
                         <p className="text-xs text-red-600">
@@ -939,7 +969,7 @@ export default function TuitionDetailsPage() {
               {/* Notice card */}
               <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
                 <p className="text-xs text-indigo-500">
-                  Only students can apply. Tutor/Admin view.
+                  Only students can apply. Mentor/Admin view.
                 </p>
               </div>
             </div>

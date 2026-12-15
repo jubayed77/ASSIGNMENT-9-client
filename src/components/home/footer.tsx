@@ -13,7 +13,7 @@ type FooterLink = {
 };
 
 const FOR_YOU_LINKS: FooterLink[] = [
-  { href: "/browse-tuitions", label: "Find a Tutor", roles: ["guest", "student", "admin"] },
+  { href: "/browse-tuitions", label: "Find a Mentor", roles: ["guest", "student", "admin"] },
   { href: "/dashboard/saved", label: "Saved Tuitions", roles: ["student", "admin"] },
   { href: "/dashboard", label: "Student Dashboard", roles: ["student", "admin"] },
   { href: "/dashboard/mentor/post-tuition", label: "Post a Tuition", roles: ["mentor", "admin"] },

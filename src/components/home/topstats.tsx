@@ -24,7 +24,7 @@ type RatingStatsResponse = {
 export default function TopStats() {
   const [loading, setLoading] = useState(true)
   const [counts, setCounts] = useState({
-    tutors: 0,
+    mentors: 0,
     students: 0,
     tuitions: 0,
     avgRating: "0.0",
@@ -47,8 +47,8 @@ export default function TopStats() {
         const safeUsers = Array.isArray(users) ? (users as User[]) : []
         const safeTuitions = Array.isArray(tuitions) ? (tuitions as Tuition[]) : []
 
-        // ১. Tutors ও Students গণনা
-        const tutors = safeUsers.filter((u) => {
+        // ১. Mentors ও Students গণনা
+        const mentors = safeUsers.filter((u) => {
           const role = (u.role ?? "").toLowerCase()
           return role === "mentor" || role === "tutor"
         }).length
@@ -78,7 +78,7 @@ export default function TopStats() {
         }
 
         setCounts({
-          tutors,
+          mentors,
           students,
           tuitions: tuitionsCount,
           avgRating: avgRatingValue > 0 ? avgRatingValue.toFixed(1) : "0.0",
@@ -102,7 +102,7 @@ export default function TopStats() {
   }, [])
 
   const stats = [
-    { label: "Tutors", value: counts.tutors.toLocaleString() },
+    { label: "Mentors", value: counts.mentors.toLocaleString() },
     { label: "Students", value: counts.students.toLocaleString() },
     { label: "Tuitions", value: counts.tuitions.toLocaleString() },
     {

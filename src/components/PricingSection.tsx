@@ -28,12 +28,12 @@ function getButtonState(
   loggedIn: boolean
 ): ButtonState {
   const role = (user?.role ?? "").toLowerCase();
-  const isTutor = role === "tutor" || role === "mentor";
+  const isMentor = role === "tutor" || role === "mentor";
   const isStudent = role === "student";
   const premium = isPremium(user);
   const isMatchingRole =
     plan.audience === "all" ||
-    (plan.audience === "tutor" && isTutor) ||
+    (plan.audience === "mentor" && isMentor) ||
     (plan.audience === "student" && isStudent);
 
   // Not logged in
@@ -52,7 +52,7 @@ function getButtonState(
   // Logged in — pro cards, wrong role
   if (!isMatchingRole) {
     return {
-      label: plan.audience === "tutor" ? "For Tutors Only" : "For Students Only",
+      label: plan.audience === "mentor" ? "For Mentors Only" : "For Students Only",
       disabled: true,
       action: "none",
     };

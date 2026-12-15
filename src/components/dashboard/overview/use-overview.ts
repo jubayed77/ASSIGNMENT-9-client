@@ -86,7 +86,7 @@ export function firstName(name: string): string {
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
-function isTutorRole(role?: string): boolean {
+function isMentorRole(role?: string): boolean {
   const normalized = role?.trim().toLowerCase();
   return normalized === "mentor" || normalized === "tutor";
 }
@@ -172,8 +172,8 @@ export function useAdminOverview(): OverviewResult {
     stats: [
       { label: "Total Users", value: formatCount(userList.length) },
       {
-        label: "Tutors",
-        value: formatCount(userList.filter((user) => isTutorRole(user.role)).length),
+        label: "Mentors",
+        value: formatCount(userList.filter((user) => isMentorRole(user.role)).length),
       },
       {
         label: "Pending / Approved",

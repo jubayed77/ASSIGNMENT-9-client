@@ -1,8 +1,8 @@
 export const FREE_STUDENT_BOOKMARK_LIMIT = 2;
-export const FREE_TUTOR_TUITION_LIMIT = 16;
+export const FREE_MENTOR_TUITION_LIMIT = 16;
 
 // Pricing page display limits (Pro plans page copy)
-export const FREE_TUTOR_LIMIT = 2;
+export const FREE_MENTOR_LIMIT = 2;
 export const FREE_STUDENT_LIMIT = 5;
 
 export type PlanUser = {
@@ -24,7 +24,7 @@ export function isStudentRole(role?: string | null): boolean {
   return (role ?? "").toLowerCase() === "student";
 }
 
-export function isTutorRole(role?: string | null): boolean {
+export function isMentorRole(role?: string | null): boolean {
   const r = (role ?? "").toLowerCase();
   return r === "tutor" || r === "mentor";
 }
@@ -35,10 +35,10 @@ export function canBookmark(user: PlanUser | null | undefined, currentCount: num
   return currentCount < FREE_STUDENT_BOOKMARK_LIMIT;
 }
 
-// Tutor tuition post limit (free = 16, premium = unlimited)
+// Mentor tuition post limit (free = 16, premium = unlimited)
 export function canPostTuition(user: PlanUser | null | undefined, currentCount: number): boolean {
   if (isPremium(user)) return true;
-  return currentCount < FREE_TUTOR_TUITION_LIMIT;
+  return currentCount < FREE_MENTOR_TUITION_LIMIT;
 }
 
 export function bookmarkLimitText(user: PlanUser | null | undefined, currentCount: number): string {
@@ -48,7 +48,7 @@ export function bookmarkLimitText(user: PlanUser | null | undefined, currentCoun
 
 export function tuitionLimitText(user: PlanUser | null | undefined, currentCount: number): string {
   if (isPremium(user)) return `${currentCount} / Unlimited used`;
-  return `${currentCount} / ${FREE_TUTOR_TUITION_LIMIT} used`;
+  return `${currentCount} / ${FREE_MENTOR_TUITION_LIMIT} used`;
 }
 
 export type PlanType = "free" | "pro-mentor" | "pro-student";
@@ -64,7 +64,7 @@ export type PlanConfig = {
   price: number;
   period: string;
   description: string;
-  audience: "tutor" | "student" | "all";
+  audience: "mentor" | "student" | "all";
   highlighted: boolean;
   badge?: string;
   features: PlanFeature[];
@@ -80,7 +80,7 @@ export const planConfig: PlanConfig[] = [
     audience: "all",
     highlighted: false,
     features: [
-      { text: `Tutors: up to ${FREE_TUTOR_LIMIT} tuition posts`, included: true },
+      { text: `Mentors: up to ${FREE_MENTOR_LIMIT} tuition posts`, included: true },
       { text: `Students: up to ${FREE_STUDENT_LIMIT} bookmarks`, included: true },
       { text: "Standard listing visibility", included: true },
       { text: "Verified / Premium badge", included: false },
@@ -94,7 +94,7 @@ export const planConfig: PlanConfig[] = [
     price: 15,
     period: "/lifetime",
     description: "One-time payment — lifetime access for mentors who want to grow faster.",
-    audience: "tutor",
+    audience: "mentor",
     highlighted: true,
     badge: "Most Popular",
     features: [
@@ -145,11 +145,11 @@ export const PLANS: Record<PlanType, PlanConfig> = {
 };
 
 // ─── Upgrade modal data ──────────────────────────────────────────────
-export type UpgradeRole = "student" | "tutor";
+export type UpgradeRole = "student" | "mentor";
 
 /** Which Pro plan a role upgrades to. */
 export function proPlanTypeForRole(role: UpgradeRole): "pro-mentor" | "pro-student" {
-  return role === "tutor" ? "pro-mentor" : "pro-student";
+  return role === "mentor" ? "pro-mentor" : "pro-student";
 }
 
 /**
@@ -172,9 +172,9 @@ export const UPGRADE_MODAL_FEATURES: Record<
       { text: "Premium badge on profile", included: true },
     ],
   },
-  tutor: {
+  mentor: {
     free: [
-      { text: `Up to ${FREE_TUTOR_TUITION_LIMIT} tuition posts`, included: true },
+      { text: `Up to ${FREE_MENTOR_TUITION_LIMIT} tuition posts`, included: true },
       { text: "Standard listing", included: true },
       { text: "No Verified badge", included: false },
     ],

@@ -27,7 +27,7 @@ export type UpgradePlanModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Which audience is seeing the popup — picks the matching Pro plan. */
-  role: "student" | "tutor";
+  role: "student" | "mentor";
   currentPlan: "free" | "pro";
   /** Free-plan limit for this role (2 bookmarks / 16 tuition posts). */
   limit: number;
@@ -69,7 +69,7 @@ function FeatureRow({ feature }: { feature: PlanFeature }) {
 
 /**
  * Quick-upgrade popup shown when a Free Student hits the bookmark limit or a
- * Free Tutor hits the tuition-post limit. Reuses the shared plan data from
+ * Free Mentor hits the tuition-post limit. Reuses the shared plan data from
  * `lib/planLimits.ts` and the shared Stripe checkout handler from
  * `lib/stripeCheckout.ts` — the same two sources the /pricing page uses.
  */

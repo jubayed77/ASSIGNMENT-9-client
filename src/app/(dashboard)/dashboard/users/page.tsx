@@ -31,8 +31,8 @@ type LoadState = "loading" | "success" | "error";
 
 const roleLabels: Record<string, string> = {
   admin: "Admin",
-  mentor: "Tutor",
-  tutor: "Tutor",
+  mentor: "Mentor",
+  tutor: "Mentor",
   student: "Student",
 };
 

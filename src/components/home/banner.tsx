@@ -31,11 +31,11 @@ type BannerSlide = {
  */
 const bannerSlides: BannerSlide[] = [
   {
-    badge: "Verified Tutors",
-    title: "Find Your Ideal Tutor or Mentorship Batch Today",
-    highlight: "Tutor",
+    badge: "Verified Mentors",
+    title: "Find Your Ideal Mentor or Mentorship Batch Today",
+    highlight: "Mentor",
     description: "Learn from the best, grow your skills, and achieve your goals.",
-    primaryCta: { label: "Browse Tutors", href: "/browse-tuitions" },
+    primaryCta: { label: "Browse Mentors", href: "/browse-tuitions" },
     secondaryCta: { label: "Become a Mentor", href: "/signup" },
   },
   {

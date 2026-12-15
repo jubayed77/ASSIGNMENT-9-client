@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import { useTheme } from "@/components/layout/theme-provider";
 import { authClient } from "@/lib/auth-client";
+import { BANNER_CONFIG } from "@/lib/banners";
 import {
   defaultDashboardPath,
   navForRole,
@@ -69,15 +71,17 @@ function SidebarContent({
       {/* Logo */}
       <Link
         href="/"
-        className="flex items-center gap-4 px-1"
+        className="flex items-center gap-2 px-1"
         onClick={onNavigate}
       >
-        <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 shadow-sm shadow-indigo-500/30">
-          <span className="text-lg font-bold text-white">M</span>
-        </div>
-        <span className="text-[22px] font-bold tracking-tight text-foreground">
-          MentorLagbe
-        </span>
+        <Image
+          src={BANNER_CONFIG.navbarLogo}
+          alt="MentorLagbe logo"
+          width={120}
+          height={120}
+          priority
+          className="h-10 w-auto rounded-lg object-contain"
+        />
       </Link>
 
       {/* Signed-in user */}
@@ -89,10 +93,12 @@ function SidebarContent({
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
-            {premium && <PlanBadge plan="pro" className="px-1.5 py-0 text-[10px]" />}
-          </div>
+          <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
+          {premium && (
+            <div className="mt-0.5">
+              <PlanBadge plan="pro" className="px-1.5 py-0 text-[10px]" />
+            </div>
+          )}
           <p className="truncate text-xs font-medium text-indigo-500 dark:text-indigo-300">
             {subtitle}
           </p>

@@ -101,7 +101,7 @@ export function navForRole(role: Role): NavItem[] {
 /** Label shown in the UI for each role. */
 export function roleLabel(role: Role): string {
   if (role === "admin") return "Admin";
-  if (role === "mentor") return "Tutor";
+  if (role === "mentor") return "Mentor";
   return "Student";
 }
 

@@ -161,7 +161,7 @@ export default function ApplicationsPage() {
                 Tuition
               </TableHead>
               <TableHead className="h-auto px-4 py-3 text-xs font-bold uppercase text-indigo-500">
-                Tutor
+                Mentor
               </TableHead>
               <TableHead className="h-auto px-4 py-3 text-xs font-bold uppercase text-indigo-500">
                 Fee
