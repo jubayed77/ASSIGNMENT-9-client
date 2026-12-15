@@ -18,7 +18,6 @@ import { isTuitionSaved, readSavedTuitions, toggleSavedTuition } from "@/lib/sav
 import { cn } from "@/lib/utils";
 import {
   canBookmark,
-  FREE_STUDENT_BOOKMARK_LIMIT,
   type PlanUser,
 } from "@/lib/planLimits";
 import { RatingDrawer } from "@/components/rating-drawer";
@@ -419,7 +418,6 @@ export default function TuitionDetailsPage() {
 
     const roleLower = (planUser?.role ?? "").toLowerCase();
     const isStudent = roleLower === "student";
-    const isMentorOrAdmin = roleLower === "mentor" || roleLower === "admin" || roleLower === "tutor";
 
     // Only students can save
     if (!isStudent) {
@@ -455,7 +453,7 @@ export default function TuitionDetailsPage() {
 
       setSaveVersion((value) => value + 1);
       toast.success(nextSaved ? "Tuition saved" : "Removed from saved");
-    } catch (e) {
+    } catch {
       // If a future API call returns 403, handle it
       toast.error("You are not allowed to save tuitions.");
     }
@@ -855,22 +853,6 @@ export default function TuitionDetailsPage() {
                           {bookmarkLimitReached ? "Pro to Save" : saved ? "Saved" : "Save"}
                         </Button>
                       </div>
-                      {bookmarkLimitReached ? (
-                        <div className="space-y-2">
-                          <p className="text-xs text-red-600">
-                            Your free save limit is finished ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}).
-                            To save more, pay and upgrade to Premium.
-                          </p>
-                          <Button
-                            type="button"
-                            onClick={goToPricingForSaveLimit}
-                            className="h-11 w-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-white shadow-lg shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600 sm:w-auto"
-                          >
-                            <Crown data-icon="inline-start" />
-                            Upgrade to Premium
-                          </Button>
-                        </div>
-                      ) : null}
                     </form>
                   </CardContent>
                 </Card>
@@ -956,11 +938,6 @@ export default function TuitionDetailsPage() {
                           );
                         })()}
                       </div>
-                      {bookmarkLimitReached && (
-                        <p className="text-xs text-red-600">
-                          Free plan limit reached ({savedCount}/{FREE_STUDENT_BOOKMARK_LIMIT}). Upgrade to Premium for unlimited bookmarks.
-                        </p>
-                      )}
                     </div>
                   </CardContent>
                 </Card>

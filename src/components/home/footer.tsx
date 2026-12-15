@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { BANNER_CONFIG } from "@/lib/banners";
 import { authClient } from "@/lib/auth-client";
+import { navForRole } from "@/lib/dashboard";
 
 type FooterLink = {
   href: string;
@@ -13,17 +14,23 @@ type FooterLink = {
 };
 
 const FOR_YOU_LINKS: FooterLink[] = [
-  { href: "/browse-tuitions", label: "Find a Mentor", roles: ["guest", "student", "admin"] },
-  { href: "/dashboard/saved", label: "Saved Tuitions", roles: ["student", "admin"] },
-  { href: "/dashboard", label: "Student Dashboard", roles: ["student", "admin"] },
-  { href: "/dashboard/mentor/post-tuition", label: "Post a Tuition", roles: ["mentor", "admin"] },
-  { href: "/dashboard/my-tuitions", label: "My Tuitions", roles: ["mentor", "admin"] },
-  { href: "/dashboard", label: "Mentor Dashboard", roles: ["mentor", "admin"] },
-  { href: "/dashboard", label: "Admin Dashboard", roles: ["admin"] },
+  { href: "/browse-tuitions", label: "Find a Mentor", roles: ["guest", "student"] },
+  { href: "/dashboard/saved", label: "Saved Tuitions", roles: ["student"] },
+  { href: "/dashboard/mentor/post-tuition", label: "Post a Tuition", roles: ["mentor"] },
+  { href: "/dashboard/my-tuitions", label: "My Tuitions", roles: ["mentor"] },
   { href: "/faq", label: "Help & FAQ", roles: ["guest", "student", "mentor", "admin"] },
 ];
 
-function normalizeRole(role: string | null | undefined): "guest" | "student" | "mentor" | "admin" {
+// Dashboard link shown for the logged-in user's own role (guests get none)
+const DASHBOARD_LABEL: Record<Exclude<Role, "guest">, string> = {
+  student: "Student Dashboard",
+  mentor: "Mentor Dashboard",
+  admin: "Admin Dashboard",
+};
+
+type Role = "guest" | "student" | "mentor" | "admin";
+
+function normalizeRole(role: string | null | undefined): Role {
   const r = (role ?? "").trim().toLowerCase();
   if (r === "student") return "student";
   if (r === "tutor" || r === "mentor") return "mentor";
@@ -31,10 +38,27 @@ function normalizeRole(role: string | null | undefined): "guest" | "student" | "
   return "guest";
 }
 
+// Dashboard entry points for the signed-in user. Admins get their whole
+// dashboard menu (same list as the sidebar); other roles get a single link.
+function dashboardLinksFor(role: Role): FooterLink[] {
+  if (role === "guest") return [];
+
+  if (role === "admin") {
+    return navForRole("admin").map(({ href, label }) => ({
+      href,
+      label,
+      roles: ["admin"],
+    }));
+  }
+
+  return [{ href: "/dashboard", label: DASHBOARD_LABEL[role], roles: [role] }];
+}
+
 const FooterPage = () => {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const role = normalizeRole((session?.user as { role?: string | null } | undefined)?.role);
   const forYouLinks = FOR_YOU_LINKS.filter((link) => link.roles.includes(role));
+  const dashboardLinks = dashboardLinksFor(role);
   return (
     <footer className="bg-[#0b1120] text-slate-300 py-12 md:py-16">
       <div className="container mx-auto px-4 md:px-8 max-w-7xl">
@@ -72,13 +96,29 @@ const FooterPage = () => {
           <div>
             <h3 className="text-white font-semibold mb-5">For You</h3>
             <ul className="space-y-3 text-sm">
-              {forYouLinks.map((link) => (
-                <li key={`${link.href}-${link.label}`}>
-                  <Link href={link.href} className="hover:text-white transition-colors">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
+              {isPending ? (
+                // Session still loading — reserve space so links don't flash in
+                <li aria-hidden className="h-5 w-28 animate-pulse rounded bg-slate-800" />
+              ) : (
+                <>
+                  {/* Dashboard links for the logged-in user come first */}
+                  {dashboardLinks.map((link) => (
+                    <li key={`${link.href}-${link.label}`}>
+                      <Link href={link.href} className="hover:text-white transition-colors">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+
+                  {forYouLinks.map((link) => (
+                    <li key={`${link.href}-${link.label}`}>
+                      <Link href={link.href} className="hover:text-white transition-colors">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </>
+              )}
             </ul>
           </div>
 

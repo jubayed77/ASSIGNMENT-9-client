@@ -21,9 +21,26 @@ type Tuition = {
   mentorName?: string;
   monthlyFee?: number;
   approvalStatus: "pending" | "approved" | "rejected";
+  createdAt?: string;
 };
 
-const API = "http://localhost:8000/mentor-tuition-post";
+const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/mentor-tuition-post`;
+
+// Pending posts always come first, then approved, then rejected
+const STATUS_ORDER: Record<Tuition["approvalStatus"], number> = {
+  pending: 0,
+  approved: 1,
+  rejected: 2,
+};
+
+// Newest first inside each status group
+function sortTuitions(list: Tuition[]) {
+  return [...list].sort((a, b) => {
+    const byStatus = STATUS_ORDER[a.approvalStatus] - STATUS_ORDER[b.approvalStatus];
+    if (byStatus !== 0) return byStatus;
+    return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+  });
+}
 
 // 4000 -> ৳4,000
 function formatFee(fee?: number) {
@@ -49,17 +66,17 @@ function TuitionsContent() {
   const [actionId, setActionId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0); // change this to refetch
 
-  // Load all tuition posts (runs on mount and after every update)
+  // Load all tuition posts (runs on mount, after every update, and on auto-refresh)
   useEffect(() => {
     let cancelled = false;
 
     async function fetchTuitions() {
       try {
-        const res = await fetch(API);
+        const res = await fetch(API, { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to fetch");
         const data: Tuition[] = await res.json();
         if (!cancelled) {
-          setTuitions(data);
+          setTuitions(sortTuitions(data));
           setLoading(false);
         }
       } catch {
@@ -72,8 +89,12 @@ function TuitionsContent() {
 
     fetchTuitions();
 
+    // Auto-refresh so a newly posted tuition shows up for the admin right away
+    const intervalId = setInterval(fetchTuitions, 10000);
+
     return () => {
       cancelled = true;
+      clearInterval(intervalId);
     };
   }, [refreshKey]);
 

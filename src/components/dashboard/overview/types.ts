@@ -37,6 +37,16 @@ export type ApiApplication = {
   createdAt?: string;
 };
 
+/** One row from GET /payments (admin sees all, users see their own). */
+export type ApiPayment = {
+  _id?: string;
+  amount?: number | string;
+  currency?: string;
+  status?: string;
+  payment_status?: string;
+  paymentStatus?: string;
+};
+
 /** The signed-in user details the overview components need. */
 export type OverviewUser = {
   id: string;

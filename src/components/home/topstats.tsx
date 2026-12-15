@@ -87,7 +87,7 @@ export default function TopStats() {
       } catch {
         // API fail হলে fallback
         setCounts({
-          tutors: 0,
+          mentors: 0,
           students: 0,
           tuitions: 0,
           avgRating: "0.0",

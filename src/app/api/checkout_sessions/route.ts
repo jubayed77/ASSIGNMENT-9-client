@@ -113,8 +113,8 @@ export async function POST(req: Request) {
                 userEmail: userSession.user.email,
                 userRole,
             },
-            success_url: `${origin}/pricing?success=true&session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/pricing?canceled=true`,
+            success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${origin}/payment/cancel`,
         });
 
         if (!session.url) {

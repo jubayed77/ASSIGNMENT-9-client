@@ -204,7 +204,7 @@ export default function DashboardLayout({
   const title =
     pathname === "/dashboard/users"
       ? "User Management"
-      : active?.label === "Overview"
+      : pathname === "/dashboard/overview"
         ? `${roleLabel(role)} Overview`
         : (active?.label ?? "Dashboard");
 

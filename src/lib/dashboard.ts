@@ -33,7 +33,7 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   {
     href: "/dashboard/overview",
-    label: "Overview",
+    label: "Home",
     icon: LayoutDashboard,
     roles: ["admin", "student", "mentor"],
   },

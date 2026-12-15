@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type {
   ApiApplication,
+  ApiPayment,
   ApiTuition,
   ApiUser,
   OverviewStat,
@@ -76,8 +77,72 @@ export function formatCount(value: number): string {
   return countFormatter.format(value);
 }
 
-export function formatMoney(value: number): string {
-  return `৳${countFormatter.format(value)}`;
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  bdt: "৳",
+  usd: "$",
+  eur: "€",
+  gbp: "£",
+  inr: "₹",
+  cad: "C$",
+  aud: "A$",
+};
+
+export function formatMoney(value: number, currency = "bdt"): string {
+  const code = (currency || "bdt").trim().toLowerCase();
+  const symbol = CURRENCY_SYMBOLS[code] ?? `${code.toUpperCase()} `;
+  return `${symbol}${countFormatter.format(value)}`;
+}
+
+// ─── Payments (real revenue source) ─────────────────────
+
+// Statuses that count as money actually collected.
+const PAID_STATUSES = new Set([
+  "paid",
+  "complete",
+  "completed",
+  "success",
+  "succeeded",
+  "verified",
+]);
+
+/** Reads status from whichever field the backend uses; empty = paid. */
+function paymentStatus(payment: ApiPayment): string {
+  const raw =
+    payment.status ?? payment.payment_status ?? payment.paymentStatus ?? "";
+  return raw.trim().toLowerCase();
+}
+
+function isPaidPayment(payment: ApiPayment): boolean {
+  const status = paymentStatus(payment);
+  // Some backends only store verified payments and send no status at all.
+  if (!status) return true;
+  return PAID_STATUSES.has(status);
+}
+
+function paymentAmount(payment: ApiPayment): number {
+  const value = Number(payment.amount);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function paymentCurrency(payment: ApiPayment): string {
+  return (payment.currency ?? "bdt").trim().toLowerCase() || "bdt";
+}
+
+/** Sums paid payments, grouped by currency (mixed currencies join with " + "). */
+function sumPayments(payments: ApiPayment[]): string {
+  const totals = new Map<string, number>();
+
+  for (const payment of payments) {
+    if (!isPaidPayment(payment)) continue;
+    const currency = paymentCurrency(payment);
+    totals.set(currency, (totals.get(currency) ?? 0) + paymentAmount(payment));
+  }
+
+  if (totals.size === 0) return formatMoney(0);
+
+  return [...totals.entries()]
+    .map(([currency, total]) => formatMoney(total, currency))
+    .join(" + ");
 }
 
 export function firstName(name: string): string {
@@ -146,13 +211,23 @@ type OverviewResult = {
   reload: () => void;
 };
 
-/** Admin cards: users, tutors, tuition approval counters and revenue. */
+/** Admin cards: users, tutors, tuition approval counters and real revenue. */
 export function useAdminOverview(): OverviewResult {
   const users = useApiData<ApiUser[]>("/users");
   const tuitions = useApiData<ApiTuition[]>("/mentor-tuition-post");
+  const payments = useApiData<ApiPayment[]>("/payments");
 
   const userList = asArray(users.data);
   const tuitionList = asArray(tuitions.data);
+
+  // GET /payments may return a bare array or an object holding one.
+  const rawPayments = payments.data as
+    | ApiPayment[]
+    | { payments?: ApiPayment[] }
+    | null;
+  const paymentList = Array.isArray(rawPayments)
+    ? rawPayments
+    : (rawPayments?.payments ?? []);
 
   const approvedTuitions = tuitionList.filter(
     (tuition) => tuition.approvalStatus === "approved"
@@ -161,12 +236,8 @@ export function useAdminOverview(): OverviewResult {
     (tuition) => tuition.approvalStatus === "pending"
   );
 
-  // No dedicated transactions API exists yet — revenue is the monthly value of
-  // every approved tuition post.
-  const revenue = approvedTuitions.reduce(
-    (total, tuition) => total + (Number(tuition.monthlyFee) || 0),
-    0
-  );
+  // Real revenue: every successfully paid payment from the API.
+  const revenue = sumPayments(paymentList);
 
   return {
     stats: [
@@ -181,13 +252,14 @@ export function useAdminOverview(): OverviewResult {
           approvedTuitions.length
         )}`,
       },
-      { label: "Revenue", value: formatMoney(revenue) },
+      { label: "Revenue", value: revenue },
     ],
-    loading: users.loading || tuitions.loading,
-    error: users.error || tuitions.error,
+    loading: users.loading || tuitions.loading || payments.loading,
+    error: users.error || tuitions.error || payments.error,
     reload: () => {
       users.reload();
       tuitions.reload();
+      payments.reload();
     },
   };
 }

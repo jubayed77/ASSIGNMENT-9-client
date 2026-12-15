@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Crown, Lock, Star, X } from "lucide-react";
 
@@ -28,6 +29,7 @@ function getButtonState(
   loggedIn: boolean
 ): ButtonState {
   const role = (user?.role ?? "").toLowerCase();
+  const isAdmin = role === "admin";
   const isMentor = role === "tutor" || role === "mentor";
   const isStudent = role === "student";
   const premium = isPremium(user);
@@ -44,6 +46,14 @@ function getButtonState(
     return { label: "Sign in to Buy", disabled: false, action: "signin" };
   }
 
+  // Admin — view only, all buttons disabled
+  if (isAdmin) {
+    if (plan.type === "free") {
+      return { label: "Free Plan", disabled: true, action: "none" };
+    }
+    return { label: "View Only", disabled: true, action: "none" };
+  }
+
   // Logged in — free plan card
   if (plan.type === "free") {
     return { label: "Current Plan", disabled: true, action: "none" };
@@ -58,7 +68,7 @@ function getButtonState(
     };
   }
 
-  // Logged in — matching role
+  // Logged in — matching role, already premium
   if (premium) {
     return { label: "Current Plan ✓", disabled: true, action: "none" };
   }
@@ -125,6 +135,16 @@ export function PricingSection() {
   const user = session?.user;
   const loggedIn = Boolean(session);
   const role = normalizeRole(user?.role);
+  const premium = isPremium(user);
+
+  // Premium users cannot visit pricing — redirect to dashboard
+  useEffect(() => {
+    if (isPending) return;
+    if (loggedIn && premium && role !== "admin") {
+      router.replace("/dashboard");
+    }
+  }, [isPending, loggedIn, premium, role, router]);
+
   // Guard against a stale module graph during dev hot-reload.
   const allPlans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
   const plans = visiblePlansForRole(role, allPlans);
