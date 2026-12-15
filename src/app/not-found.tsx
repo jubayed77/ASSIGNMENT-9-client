@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Home, Search, UserPlus } from "lucide-react";
+import { ArrowLeft, BookOpen, Home, Search } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Page not found | MentorLagbe",

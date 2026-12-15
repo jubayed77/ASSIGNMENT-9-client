@@ -126,7 +126,7 @@ export function UpgradePlanModal({
       period: proPlan.period,
       highlighted: true,
       icon:
-        proPlanType === "pro-tutor" ? (
+        proPlanType === "pro-mentor" ? (
           <Crown aria-hidden="true" className="size-4 text-amber-500" />
         ) : (
           <Star aria-hidden="true" className="size-4 fill-amber-400 text-amber-400" />

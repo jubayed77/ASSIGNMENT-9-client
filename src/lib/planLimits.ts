@@ -51,7 +51,7 @@ export function tuitionLimitText(user: PlanUser | null | undefined, currentCount
   return `${currentCount} / ${FREE_TUTOR_TUITION_LIMIT} used`;
 }
 
-export type PlanType = "free" | "pro-tutor" | "pro-student";
+export type PlanType = "free" | "pro-mentor" | "pro-student";
 
 export type PlanFeature = {
   text: string;
@@ -89,11 +89,11 @@ export const planConfig: PlanConfig[] = [
     ],
   },
   {
-    type: "pro-tutor",
-    name: "Pro Tutor",
+    type: "pro-mentor",
+    name: "Pro Mentor",
     price: 15,
     period: "/lifetime",
-    description: "One-time payment — lifetime access for tutors who want to grow faster.",
+    description: "One-time payment — lifetime access for mentors who want to grow faster.",
     audience: "tutor",
     highlighted: true,
     badge: "Most Popular",
@@ -140,7 +140,7 @@ function planByType(type: PlanType): PlanConfig {
 
 export const PLANS: Record<PlanType, PlanConfig> = {
   free: planByType("free"),
-  "pro-tutor": planByType("pro-tutor"),
+  "pro-mentor": planByType("pro-mentor"),
   "pro-student": planByType("pro-student"),
 };
 
@@ -148,8 +148,8 @@ export const PLANS: Record<PlanType, PlanConfig> = {
 export type UpgradeRole = "student" | "tutor";
 
 /** Which Pro plan a role upgrades to. */
-export function proPlanTypeForRole(role: UpgradeRole): "pro-tutor" | "pro-student" {
-  return role === "tutor" ? "pro-tutor" : "pro-student";
+export function proPlanTypeForRole(role: UpgradeRole): "pro-mentor" | "pro-student" {
+  return role === "tutor" ? "pro-mentor" : "pro-student";
 }
 
 /**

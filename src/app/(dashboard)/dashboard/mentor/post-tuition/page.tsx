@@ -85,20 +85,24 @@ export default function PostTuitionPage() {
   const limitReached = !canPostTuition(user, myTuitionCount)
 
   // Load how many tuitions this tutor already posted (used for free-plan limit)
+  const userId = user?.id
+  const userEmail = user?.email
   useEffect(() => {
     async function loadCount() {
-      if (!user) return
+      if (!userId && !userEmail) return
       try {
         const res = await fetch(`${API_BASE}/mentor-tuition-post`, { cache: "no-store" })
-        const data = await res.json()
-        const list = Array.isArray(data) ? data : []
-        const mine = list.filter((t: any) => {
-          const sameId = user.id && t?.mentorId && String(t.mentorId) === String(user.id)
+        const data: unknown = await res.json()
+        const list = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
+        const mine = list.filter((t) => {
+          const mentorId = t["mentorId"]
+          const mentorEmail = t["mentorEmail"]
+          const sameId = userId && mentorId && String(mentorId) === String(userId)
           const sameEmail =
-            user.email &&
-            t?.mentorEmail &&
-            String(t.mentorEmail).toLowerCase() === String(user.email).toLowerCase()
-          return sameId || sameEmail
+            userEmail &&
+            mentorEmail &&
+            String(mentorEmail).toLowerCase() === String(userEmail).toLowerCase()
+          return Boolean(sameId || sameEmail)
         })
         setMyTuitionCount(mine.length)
       } catch {
@@ -109,8 +113,8 @@ export default function PostTuitionPage() {
       }
     }
 
-    loadCount()
-  }, [user?.id, user?.email])
+    void loadCount()
+  }, [userId, userEmail])
 
   const [form, setForm] = useState({
     title: "",
@@ -232,9 +236,11 @@ export default function PostTuitionPage() {
         description: "Your tuition listing has been submitted for review.",
       })
       router.push("/dashboard/my-tuitions")
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Something went wrong. Please try again."
       toast.error("Failed to post tuition", {
-        description: error?.message || "Something went wrong. Please try again.",
+        description: message,
       })
     } finally {
       setIsSubmitting(false)

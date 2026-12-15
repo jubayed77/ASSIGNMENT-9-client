@@ -113,7 +113,7 @@ function visiblePlansForRole(role: "guest" | "student" | "mentor" | "admin", pla
     return plans.filter((p) => p.type === "free" || p.type === "pro-student");
   }
   if (role === "mentor") {
-    return plans.filter((p) => p.type === "free" || p.type === "pro-tutor");
+    return plans.filter((p) => p.type === "free" || p.type === "pro-mentor");
   }
   // guest/admin: show all plans
   return plans;
@@ -204,7 +204,7 @@ export function PricingSection() {
                         <h3 className="text-lg font-bold text-slate-900">
                           {plan.name}
                         </h3>
-                        {plan.type === "pro-tutor" ? <PlanCrown /> : null}
+                        {plan.type === "pro-mentor" ? <PlanCrown /> : null}
                         {plan.type === "pro-student" ? (
                           <span
                             aria-hidden="true"
