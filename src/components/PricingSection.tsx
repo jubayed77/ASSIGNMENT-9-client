@@ -29,7 +29,7 @@ function getButtonState(
 ): ButtonState {
   const role = (user?.role ?? "").toLowerCase();
   const isAdmin = role === "admin";
-  const isMentor = role === "tutor" || role === "mentor";
+  const isMentor = role === "mentor";
   const isStudent = role === "student";
   const premium = isPremium(user);
   const isMatchingRole =
@@ -71,7 +71,7 @@ function getButtonState(
 
   // Logged in — matching role, already premium → their current plan
   if (premium) {
-    return { label: "Your Current Plan", disabled: true, action: "none" };
+    return { label: "Current Plan ✓", disabled: true, action: "none" };
   }
 
   return { label: "Buy Lifetime Access", disabled: false, action: "subscribe" };
@@ -114,7 +114,7 @@ function PlanSkeletonCard({ highlighted }: { highlighted: boolean }) {
 function normalizeRole(role: string | null | undefined): "guest" | "student" | "mentor" | "admin" {
   const r = (role ?? "").trim().toLowerCase();
   if (r === "student") return "student";
-  if (r === "tutor" || r === "mentor") return "mentor";
+  if (r === "mentor") return "mentor";
   if (r === "admin") return "admin";
   return "guest";
 }
@@ -136,6 +136,7 @@ export function PricingSection() {
   const user = session?.user;
   const loggedIn = Boolean(session);
   const role = normalizeRole(user?.role);
+  const premiumUser = isPremium(user);
 
   // Guard against a stale module graph during dev hot-reload.
   const allPlans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
@@ -179,6 +180,16 @@ export function PricingSection() {
           </p>
         </div>
 
+        {/* Already Pro? Tell the user up-front */}
+        {!isPending && premiumUser ? (
+          <div
+            role="status"
+            className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-semibold text-emerald-700"
+          >
+            ✅ You are already on the Premium plan.
+          </div>
+        ) : null}
+
         {/* Cards */}
         <div
           className={`mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 ${
@@ -192,7 +203,9 @@ export function PricingSection() {
             : plans.map((plan) => {
                 const state = getButtonState(plan, user, loggedIn);
                 const isPro = plan.type !== "free";
-                const isCurrentPlan = state.label === "Your Current Plan";
+                const isCurrentPlan =
+                  state.label === "Your Current Plan" ||
+                  state.label === "Current Plan ✓";
 
                 return (
                   <Card

@@ -5,9 +5,11 @@
  * image path is declared here explicitly. Add or remove filenames in one place.
  *
  * Folder naming note:
- * - The actual folders on disk are kebab-case (student-banner, mentor-banner,
- *   admin-banner, footer-logo, logo, new-visitoer). Kebab-case is the clean
- *   convention; prefer it over space-named folders (e.g. "student banner").
+ * - The actual folders on disk are kebab-case and URL-safe: student-banner,
+ *   mentor-banner, admin-banner, footer-logo, logo, new-visitoer.
+ * - Kebab-case is the required convention — folders with spaces
+ *   ("student banner", "mentor banner", "banner logo", "footer logo")
+ *   break in URLs and have been renamed.
  * - If you rename folders, only update the BASE_* constants below.
  *
  * Paths may contain spaces/parentheses (e.g. Gemini exports). `publicPath(...)`
@@ -27,7 +29,7 @@ const BASE_MENTOR = "mentor-banner";
 const BASE_NAVBAR_LOGO = "logo";
 const BASE_FOOTER_LOGO = "footer-logo";
 
-export type BannerRole = "guest" | "admin" | "student" | "tutor";
+export type BannerRole = "guest" | "admin" | "student" | "mentor";
 
 export type BannerConfig = {
   /** Banner(s) shown when the user is NOT logged in (logged-out / new visitor). */
@@ -36,7 +38,7 @@ export type BannerConfig = {
   admin: readonly string[];
   /** Banner(s) shown in a carousel when role === 'student'. */
   student: readonly string[];
-  /** Banner(s) shown in a carousel when role === 'tutor' (mentor). */
+  /** Banner(s) shown in a carousel when role === 'mentor'. */
   mentor: readonly string[];
   /** Logo image shown in the Navbar. */
   navbarLogo: string;
@@ -72,7 +74,7 @@ export function getBannersForRole(role: string | null | undefined): readonly str
   if (!normalized) return BANNER_CONFIG.newVisitor;
   if (normalized === "admin") return BANNER_CONFIG.admin;
   if (normalized === "student") return BANNER_CONFIG.student;
-  if (normalized === "tutor" || normalized === "mentor") return BANNER_CONFIG.mentor;
+  if (normalized === "mentor") return BANNER_CONFIG.mentor;
 
   // Unknown role: fall back safely to the new-visitor banner.
   return BANNER_CONFIG.newVisitor;

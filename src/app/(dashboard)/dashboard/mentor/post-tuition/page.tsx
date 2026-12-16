@@ -8,6 +8,7 @@ import { Crown, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { fetchMentorTuitions, createMentorTuition } from "@/lib/action"
+import { RoleGuard } from "@/components/RoleGuard"
 import {
   FREE_MENTOR_TUITION_LIMIT,
   canPostTuition,
@@ -70,7 +71,7 @@ function ChoicePill({
 }
 
 // ─── Page ──────────────────────────────────────────────────
-export default function PostTuitionPage() {
+function PostTuitionContent() {
   const router = useRouter()
   const { data: session, isPending } = authClient.useSession()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -96,7 +97,7 @@ export default function PostTuitionPage() {
         const data: unknown = await fetchMentorTuitions()
         const list = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
         const mine = list.filter((t) => {
-          // পুরনো (tutor*) ও নতুন (mentor*) দুই ফিল্ডই ম্যাচ করো
+          // Match both the current (mentor*) and the legacy API field names.
           const mentorId = t["mentorId"] ?? t["tutorId"]
           const mentorEmail = t["mentorEmail"] ?? t["tutorEmail"]
           const sameId = userId && mentorId && String(mentorId) === String(userId)
@@ -558,5 +559,14 @@ export default function PostTuitionPage() {
         </div>
       </form>
     </div>
+  )
+}
+
+/** Mentor-only: publish a new tuition. */
+export default function PostTuitionPage() {
+  return (
+    <RoleGuard allowed={["mentor"]}>
+      <PostTuitionContent />
+    </RoleGuard>
   )
 }

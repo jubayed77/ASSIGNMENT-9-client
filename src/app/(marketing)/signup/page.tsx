@@ -28,7 +28,7 @@ const roleOptions: { value: Role; label: string; description: string }[] = [
 function normalizeSignupRole(value: string | null): Role {
   if (!value) return "student";
   const v = value.toLowerCase();
-  if (v === "mentor" || v === "tutor") return "mentor";
+  if (v === "mentor") return "mentor";
   if (v === "student") return "student";
   return "student";
 }

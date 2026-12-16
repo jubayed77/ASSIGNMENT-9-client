@@ -9,7 +9,7 @@ const faqs = [
   {
     question: "What is MentorLagbe?",
     answer:
-      "MentorLagbe is an EdTech platform where students can find verified tutors and mentorship batches, and mentors can post tuitions and connect with students.",
+      "MentorLagbe is an EdTech platform where students can find verified mentors and mentorship batches, and mentors can post tuitions and connect with students.",
   },
   {
     question: "How do I create an account?",
@@ -19,10 +19,10 @@ const faqs = [
   {
     question: "Is MentorLagbe free to use?",
     answer:
-      "Yes. You can start on the Free plan. Free students can save up to 2 tuitions and free tutors can post up to 16 tuitions. You can upgrade to a Pro plan for unlimited access and premium features.",
+      "Yes. You can start on the Free plan. Free students can save up to 2 tuitions and free mentors can post up to 16 tuitions. You can upgrade to a Pro plan for unlimited access and premium features.",
   },
   {
-    question: "How do I find a tutor?",
+    question: "How do I find a mentor?",
     answer:
       "Go to Browse Tuitions, filter by subject/class/location, open a tuition post, and apply or save it for later.",
   },
@@ -34,7 +34,7 @@ const faqs = [
   {
     question: "What does the Premium plan include?",
     answer:
-      "Premium gives unlimited access (bookmarks for students, tuition posts for tutors) plus premium benefits like a verified/premium badge and priority visibility/booking depending on your role. See the Pricing page for full details.",
+      "Premium gives unlimited access (bookmarks for students, tuition posts for mentors) plus premium benefits like a verified/premium badge and priority visibility/booking depending on your role. See the Pricing page for full details.",
   },
   {
     question: "How do I contact support?",

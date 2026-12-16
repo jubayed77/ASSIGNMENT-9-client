@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { stripe } from "@/lib/stripe";
 import { getUserSession } from "@/lib/server";
+import { APP_URL } from "@/lib/action";
 
 type CheckoutPlanType = "pro-mentor" | "pro-student";
 
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
         premium?: boolean | null;
     };
     const userRole = (user.role ?? "").toLowerCase();
-    const isMentor = userRole === "tutor" || userRole === "mentor";
+    const isMentor = userRole === "mentor";
     const isStudent = userRole === "student";
     const isPro = user.plan === "pro" || user.premium === true;
 
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
         }
 
         const headersList = await headers();
-        const origin = headersList.get("origin") ?? process.env.NEXT_PUBLIC_APP_URL;
+        const origin = headersList.get("origin") ?? APP_URL;
 
         if (!origin) {
             return NextResponse.json(
@@ -113,8 +114,10 @@ export async function POST(req: Request) {
                 userEmail: userSession.user.email,
                 userRole,
             },
-            success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/payment/cancel`,
+            // Stripe returns the user to /pricing with the params our
+            // PaymentVerify component reads (success / canceled).
+            success_url: `${origin}/pricing?success=true&session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${origin}/pricing?canceled=true`,
         });
 
         if (!session.url) {

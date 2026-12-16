@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { fetchApplications, deleteApplication } from "@/lib/action";
+import { RoleGuard } from "@/components/RoleGuard";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -72,7 +73,7 @@ function statusBadge(status?: string) {
   );
 }
 
-export default function ApplicationsPage() {
+function ApplicationsPageContent() {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 
@@ -97,9 +98,7 @@ export default function ApplicationsPage() {
     async function loadApplications() {
       setState("loading");
       try {
-        // GET applications for the logged-in student.
-        // Example: GET http://localhost:8000/tuition-apply?studentEmail=student@example.com
-        // We pass both email and id (server matches either) so no application is missed.
+       
         const params: Record<string, string> = {};
         if (studentEmail) params.studentEmail = studentEmail;
         if (studentId) params.studentId = studentId;
@@ -246,5 +245,14 @@ export default function ApplicationsPage() {
         </Table>
       </div>
     </div>
+  );
+}
+
+/** Student-only: list of tuitions this student applied to. */
+export default function ApplicationsPage() {
+  return (
+    <RoleGuard allowed={["student"]}>
+      <ApplicationsPageContent />
+    </RoleGuard>
   );
 }

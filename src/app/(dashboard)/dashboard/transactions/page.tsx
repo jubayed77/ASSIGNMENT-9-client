@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
-import { fetchMyPayments, fetchAllPayments } from "@/lib/action";
+import { getMyPayments, getAllPayments } from "@/lib/action";
 import { normalizeRole } from "@/lib/dashboard";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,7 +78,7 @@ function planLabel(planName?: string) {
 
 function roleLabel(role?: string) {
   const raw = (role ?? "").toLowerCase();
-  if (raw === "mentor" || raw === "tutor") return "Mentor";
+  if (raw === "mentor") return "Mentor";
   if (raw === "admin") return "Admin";
   if (raw === "student") return "Student";
   return role || "—";
@@ -108,8 +108,8 @@ export default function TransactionsPage() {
       try {
         const list = (
           role === "admin"
-            ? await fetchAllPayments(controller.signal)
-            : await fetchMyPayments(email, controller.signal)
+            ? await getAllPayments(controller.signal)
+            : await getMyPayments(email, controller.signal)
         ) as Payment[];
 
         if (controller.signal.aborted) return;

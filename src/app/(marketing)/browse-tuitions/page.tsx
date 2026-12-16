@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { fetchMentorTuitions } from "@/lib/action";
+import { fetchMentorTuitions, API_URL } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -147,7 +147,7 @@ function TuitionBanner({
 
 function TuitionCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+    <div className="overflow-hidden rounded-2xl border border-indigo-100/70 bg-white shadow-lg shadow-indigo-500/10">
       <Skeleton className="aspect-[2.05/1] w-full rounded-none" />
       <div className="space-y-3 p-4">
         <div className="flex justify-between">
@@ -399,7 +399,7 @@ export default function BrowseTuitionsPage() {
               Couldn&apos;t load tuitions
             </p>
             <p className="text-xs text-muted-foreground">
-              Make sure the API is running at {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}.
+              Make sure the API is running at {API_URL}.
             </p>
             <Button
               variant="outline"
@@ -445,8 +445,11 @@ export default function BrowseTuitionsPage() {
               return (
                 <article
                   key={key}
-                  className="group flex h-full flex-col overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10 transition-shadow hover:shadow-md"
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-indigo-100/70 bg-gradient-to-b from-white via-white to-indigo-50/70 shadow-lg shadow-indigo-500/10 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/20 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/70"
                 >
+                  {/* Gradient accent bar */}
+                  <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400" />
+
                   <div className="relative aspect-[2.05/1] w-full overflow-hidden bg-accent/40">
                     <TuitionBanner
                       key={tuition.bannerImage ?? key}
@@ -460,27 +463,27 @@ export default function BrowseTuitionsPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Badge
                         variant="secondary"
-                        className="rounded-full bg-accent/80 px-2 text-[10px] font-medium text-primary"
+                        className="border-transparent bg-gradient-to-r from-indigo-500 to-violet-500 px-2.5 text-[10px] font-semibold text-white shadow-sm shadow-indigo-500/30"
                       >
                         {tuition.subject?.trim() || "General"}
                       </Badge>
                       <Badge
                         variant="secondary"
-                        className="rounded-full bg-accent/80 px-2 text-[10px] font-medium text-primary"
+                        className="border-slate-200 bg-white/90 px-2.5 text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
                       >
                         {tuition.mode?.trim() || "—"}
                       </Badge>
                     </div>
 
-                    <h2 className="mt-3 line-clamp-2 text-base font-semibold leading-snug text-foreground">
+                    <h2 className="mt-3 line-clamp-2 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-indigo-700">
                       {title}
                     </h2>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                    <p className="mt-1 truncate text-xs font-medium text-muted-foreground">
                       {mentorName(tuition)}
                     </p>
 
                     <div className="mt-auto flex items-center justify-between gap-3 pt-4">
-                      <span className="text-base font-bold text-primary">
+                      <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-base font-extrabold text-transparent dark:from-indigo-400 dark:to-violet-400">
                         {formatFee(tuition.monthlyFee)}
                       </span>
                       {tuition._id ? (

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "@/components/layout/theme-provider";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
@@ -17,13 +17,21 @@ import {
 } from "@/components/ui/card";
 import { Sun, Moon } from "lucide-react";
 
-const SignInPage = () => {
+const SignInForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
+
+  // Where to go after login (set by proxy.ts). Only internal paths allowed.
+  const callbackUrl = searchParams.get("callbackUrl");
+  const redirectTo =
+    callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/dashboard";
 
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
@@ -44,8 +52,8 @@ const SignInPage = () => {
         return;
       }
 
-      // Role-based redirect is handled by /dashboard
-      router.push("/dashboard");
+      // Go to the page the user originally wanted (default: dashboard).
+      router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -59,7 +67,7 @@ const SignInPage = () => {
     setLoading(true);
     const { error: socialError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/",
+      callbackURL: redirectTo,
     });
     if (socialError) {
       setLoading(false);
@@ -177,4 +185,16 @@ const SignInPage = () => {
   );
 };
 
-export default SignInPage;
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background px-4 py-12">
+          <div className="text-sm text-muted-foreground">Loading...</div>
+        </div>
+      }
+    >
+      <SignInForm />
+    </Suspense>
+  );
+}

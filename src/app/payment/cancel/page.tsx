@@ -1,9 +1,13 @@
 "use client";
 
+import { Suspense } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 
-export default function PaymentCancelPage() {
+import { PaymentGuard } from "@/components/PaymentGuard";
+
+/** Stripe cancel page — only reachable when Stripe sent canceled=true. */
+function PaymentCancelContent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f0eefb] px-4">
       <div className="w-full max-w-md rounded-3xl bg-white px-8 py-12 text-center shadow-sm">
@@ -39,5 +43,15 @@ export default function PaymentCancelPage() {
         </Link>
       </div>
     </div>
+  );
+}
+
+export default function PaymentCancelPage() {
+  return (
+    <Suspense fallback={null}>
+      <PaymentGuard requireCanceled>
+        <PaymentCancelContent />
+      </PaymentGuard>
+    </Suspense>
   );
 }

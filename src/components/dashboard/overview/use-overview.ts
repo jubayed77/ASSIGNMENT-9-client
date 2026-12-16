@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  fetchAllPayments,
+  getAllPayments,
   fetchApplications,
   fetchMentorTuitions,
   fetchUsers,
@@ -155,7 +155,7 @@ export function firstName(name: string): string {
 
 function isMentorRole(role?: string): boolean {
   const normalized = role?.trim().toLowerCase();
-  return normalized === "mentor" || normalized === "tutor";
+  return normalized === "mentor";
 }
 
 /**
@@ -213,14 +213,14 @@ type OverviewResult = {
   reload: () => void;
 };
 
-/** Admin cards: users, tutors, tuition approval counters and real revenue. */
+/** Admin cards: users, mentors, tuition approval counters and real revenue. */
 export function useAdminOverview(): OverviewResult {
   const users = useApiData<ApiUser[]>(() => fetchUsers() as Promise<ApiUser[]>);
   const tuitions = useApiData<ApiTuition[]>(
     () => fetchMentorTuitions() as Promise<ApiTuition[]>
   );
   const payments = useApiData<ApiPayment[]>(
-    () => fetchAllPayments() as Promise<ApiPayment[]>
+    () => getAllPayments() as Promise<ApiPayment[]>
   );
 
   const userList = asArray(users.data);

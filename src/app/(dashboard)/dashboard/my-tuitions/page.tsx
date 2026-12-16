@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
-import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
+import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition, API_URL } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -407,7 +407,7 @@ export default function MyTuitionsPage() {
                       Couldn&apos;t load your tuitions
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/mentor-tuition-post`}.
+                      Make sure the API is running at {`${API_URL}/mentor-tuition-post`}.
                     </p>
                     <Button
                       variant="outline"

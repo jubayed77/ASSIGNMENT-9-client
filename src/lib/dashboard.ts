@@ -5,6 +5,7 @@ import {
   Bookmark,
   CreditCard,
   FileText,
+  Home as HomeIcon,
   LayoutDashboard,
   Settings,
   SquarePlus,
@@ -18,7 +19,7 @@ export type Role = "admin" | "student" | "mentor";
 /** The DB stores `student` / `mentor` (legacy accounts may still use the old role value). */
 export function normalizeRole(role: unknown): Role {
   if (role === "admin") return "admin";
-  if (role === "mentor" || role === "tutor") return "mentor";
+  if (role === "mentor") return "mentor";
   return "student";
 }
 
@@ -33,7 +34,7 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   {
     href: "/dashboard/overview",
-    label: "Home",
+    label: "Overview",
     icon: LayoutDashboard,
     roles: ["admin", "student", "mentor"],
   },
@@ -93,9 +94,22 @@ export const navItems: NavItem[] = [
   },
 ];
 
+/** Link back to the public site home page. Sidebar only — not part of `navItems`. */
+const HOME_NAV_ITEM: NavItem = {
+  href: "/",
+  label: "Home",
+  icon: HomeIcon,
+  roles: ["admin", "student", "mentor"],
+};
+
 /** Nav items the given role is allowed to open. */
 export function navForRole(role: Role): NavItem[] {
   return navItems.filter((item) => item.roles.includes(role));
+}
+
+/** Sidebar menu: "Home" (site) first, then that role's dashboard pages. */
+export function sidebarForRole(role: Role): NavItem[] {
+  return [HOME_NAV_ITEM, ...navForRole(role)];
 }
 
 /** Label shown in the UI for each role. */

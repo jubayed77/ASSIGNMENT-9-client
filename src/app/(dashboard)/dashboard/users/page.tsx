@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, ChevronDown, RefreshCw, Trash2, Users } from "lucide-react";
 
-import { deleteUser, fetchUsers } from "@/lib/action";
+import { deleteUser, fetchUsers, API_URL } from "@/lib/action";
+import { RoleGuard } from "@/components/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -32,7 +33,6 @@ type LoadState = "loading" | "success" | "error";
 const roleLabels: Record<string, string> = {
   admin: "Admin",
   mentor: "Mentor",
-  tutor: "Mentor",
   student: "Student",
 };
 
@@ -87,7 +87,7 @@ function SkeletonRows() {
   );
 }
 
-export default function UsersPage() {
+function UsersPageContent() {
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [reloadToken, setReloadToken] = useState(0);
@@ -177,7 +177,7 @@ export default function UsersPage() {
                       Couldn&apos;t load users
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/users`}.
+                      Make sure the API is running at {`${API_URL}/users`}.
                     </p>
                     <Button
                       variant="outline"
@@ -264,5 +264,14 @@ export default function UsersPage() {
         </Table>
       </div>
     </div>
+  );
+}
+
+/** Admin-only: manage every user on the platform. */
+export default function UsersPage() {
+  return (
+    <RoleGuard allowed={["admin"]}>
+      <UsersPageContent />
+    </RoleGuard>
   );
 }

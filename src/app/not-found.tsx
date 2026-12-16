@@ -18,7 +18,7 @@ const suggestions = [
     href: "/browse-tuitions",
     icon: BookOpen,
     label: "Browse tuitions",
-    description: "Find the right tutor or class",
+    description: "Find the right mentor or class",
   },
   // {
   //   href: "/signup",

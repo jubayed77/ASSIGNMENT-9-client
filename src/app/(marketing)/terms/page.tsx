@@ -15,7 +15,7 @@ const sections = [
     body: "You must provide accurate account information and keep your login credentials secure. You are responsible for activity under your account.",
   },
   {
-    title: "Tutor and student conduct",
+    title: "Mentor and student conduct",
     body: "Mentors and students must communicate honestly and professionally. MentorLagbe may suspend or remove accounts that post misleading content, spam, or abusive behavior.",
   },
   {

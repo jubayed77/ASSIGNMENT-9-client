@@ -33,7 +33,7 @@ type Role = "guest" | "student" | "mentor" | "admin";
 function normalizeRole(role: string | null | undefined): Role {
   const r = (role ?? "").trim().toLowerCase();
   if (r === "student") return "student";
-  if (r === "tutor" || r === "mentor") return "mentor";
+  if (r === "mentor") return "mentor";
   if (r === "admin") return "admin";
   return "guest";
 }

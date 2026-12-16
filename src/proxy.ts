@@ -1,34 +1,35 @@
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+  const { pathname } = request.nextUrl;
 
-  const token =
-    request.cookies.get("better-auth.session_token")?.value ||
-    request.cookies.get("__Secure-better-auth.session_token")?.value
+  // চেক করি লগইন কুকি আছে কি না
+  const cookie =
+    request.cookies.get("better-auth.session_token")?.value ??
+    request.cookies.get("__Secure-better-auth.session_token")?.value;
+  const loggedIn = Boolean(cookie);
 
-  const isLoggedIn = Boolean(token)
+  // প্রাইভেট রুট
+  const privatePaths = ["/dashboard", "/payment", "/tuitions", "/success", "/profile"];
+  const isPrivate = privatePaths.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
 
-  // প্রাইভেট রুট: dashboard, payment, এবং tuitions/[id] (Details)
-  const isPrivate =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/payment") ||
-    pathname.startsWith("/tuitions/")
-
-  // ১. লগআউট থাকলে প্রাইভেট রুটে গেলে → sign-in এ রিডাইরেক্ট
-  if (isPrivate && !isLoggedIn) {
-    const loginUrl = new URL("/signin", request.url)
-    loginUrl.searchParams.set("callbackUrl", pathname)
-    return NextResponse.redirect(loginUrl)
+  // লগইন না থাকলে signin এ পাঠাও
+  if (!loggedIn && isPrivate) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/signin";
+    url.search = `?callbackUrl=${encodeURIComponent(pathname)}`;
+    return NextResponse.redirect(url);
   }
 
-  // ২. লগইন থাকলে sign-in বা sign-up এ গেলে → হোম পেজে পাঠাও
-  if (isLoggedIn && (pathname === "/signin" || pathname === "/signup")) {
-    return NextResponse.redirect(new URL("/", request.url))
+  // লগইন থাকলে signin/signup এ ঢুকতে দিও না
+  if (loggedIn && (pathname === "/signin" || pathname === "/signup")) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
-  return NextResponse.next()
+  return NextResponse.next();
 }
 
 export const config = {
@@ -36,7 +37,9 @@ export const config = {
     "/dashboard/:path*",
     "/payment/:path*",
     "/tuitions/:path*",
+    "/success",
+    "/profile",
     "/signin",
     "/signup",
   ],
-}
+};

@@ -10,9 +10,9 @@ import { authClient } from "@/lib/auth-client";
 import { BANNER_CONFIG } from "@/lib/banners";
 import {
   defaultDashboardPath,
-  navForRole,
   normalizeRole,
   roleLabel,
+  sidebarForRole,
   type NavItem,
   type Role,
 } from "@/lib/dashboard";
@@ -179,7 +179,7 @@ export default function DashboardLayout({
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const role = normalizeRole(user?.role);
-  const items = navForRole(role);
+  const items = sidebarForRole(role);
   const active = items.find((item) => item.href === pathname);
   const allowed = items.some((item) => item.href === pathname);
 

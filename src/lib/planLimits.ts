@@ -26,7 +26,7 @@ export function isStudentRole(role?: string | null): boolean {
 
 export function isMentorRole(role?: string | null): boolean {
   const r = (role ?? "").toLowerCase();
-  return r === "tutor" || r === "mentor";
+  return r === "mentor";
 }
 
 // Student bookmark limit (free = 2, premium = unlimited)

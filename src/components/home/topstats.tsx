@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { Star } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
-import { fetchUsers, fetchMentorTuitions } from "@/lib/action"
+import { fetchUsers, fetchMentorTuitions, fetchRatings } from "@/lib/action"
+import { StatsCard } from "@/components/StatsCard"
 
 type User = {
   _id?: string
@@ -31,15 +31,16 @@ export default function TopStats() {
   })
 
   useEffect(() => {
+    // Load all platform stats in parallel
     async function loadStats() {
       try {
-        const [users, tuitions, ratingsRes] = await Promise.all([
+        const [users, tuitions, ratings] = await Promise.all([
           fetchUsers(),
           fetchMentorTuitions(),
-          fetch("/api/ratings", { cache: "no-store" }),
+          fetchRatings(),
         ])
 
-        const ratingStats = (await ratingsRes.json().catch(() => ({}))) as RatingStatsResponse
+        const ratingStats = (ratings ?? {}) as RatingStatsResponse
 
         const safeUsers = Array.isArray(users) ? (users as User[]) : []
         const safeTuitions = Array.isArray(tuitions) ? (tuitions as Tuition[]) : []
@@ -47,7 +48,7 @@ export default function TopStats() {
         // ১. Mentors ও Students গণনা
         const mentors = safeUsers.filter((u) => {
           const role = (u.role ?? "").toLowerCase()
-          return role === "mentor" || role === "tutor"
+          return role === "mentor"
         }).length
 
         const students = safeUsers.filter(
@@ -123,25 +124,17 @@ export default function TopStats() {
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat) => (
-            <Card
+            <StatsCard
               key={stat.label}
-              className="rounded-2xl border border-indigo-100 bg-white shadow-sm"
-            >
-              <CardContent className="flex flex-col items-center px-4 py-6 text-center">
-                <p className="text-xs font-medium text-indigo-500">
-                  {stat.label}
-                </p>
-                <p className="mt-2 flex items-center gap-1.5 text-2xl font-extrabold text-indigo-600">
-                  {stat.label === "Avg Rating" && !loading ? (
-                    <Star className="size-5 fill-amber-400 text-amber-400" />
-                  ) : null}
-                  <span>{stat.value}</span>
-                </p>
-                {"hint" in stat && stat.hint ? (
-                  <p className="mt-1 text-[11px] text-slate-500">{stat.hint}</p>
-                ) : null}
-              </CardContent>
-            </Card>
+              label={stat.label}
+              value={stat.value}
+              hint={"hint" in stat ? stat.hint : undefined}
+              icon={
+                stat.label === "Avg Rating" && !loading ? (
+                  <Star className="size-5 fill-amber-400 text-amber-400" />
+                ) : undefined
+              }
+            />
           ))}
         </div>
       </div>

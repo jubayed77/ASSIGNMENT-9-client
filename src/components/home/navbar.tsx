@@ -30,7 +30,7 @@ const navLinks = [
   { href: "/browse-tuitions", label: "Browse Tuitions" },
   { href: "/#most-popular", label: "Most Popular" },
   { href: "/#new-arrivals", label: "New Arrivals" },
-  { href: "/pricing", }
+  { href: "/pricing", label: "Pricing" },
 ]
 
 const authLinks = [

@@ -87,8 +87,11 @@ export default function NewArrivalTuitions() {
             {tuitions.map((tuition) => (
               <Card
                 key={tuition._id}
-                className="overflow-hidden rounded-2xl border border-indigo-100 bg-white py-0 shadow-sm transition-shadow hover:shadow-md"
+                className="group overflow-hidden rounded-2xl border border-indigo-100/70 bg-gradient-to-b from-white via-white to-indigo-50/70 py-0 shadow-lg shadow-indigo-500/10 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/20 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/70"
               >
+                {/* Gradient accent bar */}
+                <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400" />
+
                 {/* Banner Image / Gradient */}
                 <div className="h-36 w-full overflow-hidden">
                   {tuition.bannerImage ? (
@@ -96,10 +99,10 @@ export default function NewArrivalTuitions() {
                     <img
                       src={tuition.bannerImage}
                       alt={tuition.title}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="h-full w-full bg-gradient-to-r from-indigo-100 via-slate-200 to-amber-100" />
+                    <div className="h-full w-full bg-gradient-to-br from-indigo-200 via-violet-100 to-amber-100" />
                   )}
                 </div>
 
@@ -108,38 +111,38 @@ export default function NewArrivalTuitions() {
                   <div className="flex items-center justify-between">
                     <Badge
                       variant="outline"
-                      className="rounded-full border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-600"
+                      className="border-transparent bg-gradient-to-r from-indigo-500 to-violet-500 px-2.5 text-[11px] font-semibold text-white shadow-sm shadow-indigo-500/30"
                     >
                       {tuition.subject || "General"}
                     </Badge>
                     <Badge
                       variant="outline"
-                      className="rounded-full border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-600"
+                      className="border-slate-200 bg-white/90 px-2.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
                     >
                       {tuition.mode || "Online"}
                     </Badge>
                   </div>
 
                   {/* Title */}
-                  <h3 className="line-clamp-1 text-base font-bold text-slate-900">
+                  <h3 className="line-clamp-1 text-base font-bold text-slate-900 transition-colors group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300">
                     {tuition.title}
                   </h3>
 
-                  {/* Tutor */}
-                  <p className="text-xs text-indigo-500">
+                  {/* Mentor */}
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {tuition.mentorName || "Unknown Mentor"}
                   </p>
                 </CardHeader>
 
                 <CardContent className="px-4 pt-3 pb-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-indigo-600">
+                    <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-lg font-extrabold text-transparent dark:from-indigo-400 dark:to-violet-400">
                       ৳{(tuition.monthlyFee ?? 0).toLocaleString()}
                     </span>
 
                     <Link
                       href={`/tuitions/${tuition._id}`}
-                      className="inline-flex h-8 items-center justify-center rounded-full bg-amber-400 px-3 text-xs font-semibold text-amber-950 hover:bg-amber-500"
+                      className="inline-flex h-8 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3.5 text-xs font-semibold text-white shadow-md shadow-orange-500/30 transition hover:from-amber-500 hover:to-orange-600"
                     >
                       View Details
                     </Link>

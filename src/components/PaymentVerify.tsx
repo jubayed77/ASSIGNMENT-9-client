@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
-import { verifyCheckoutPayment } from "@/lib/action";
+import { verifyCheckoutSession } from "@/lib/action";
 
 type VerifyResponse = {
   success?: boolean;
@@ -54,7 +54,7 @@ export function PaymentVerify() {
       toast.loading("Verifying payment...", { id: "verify-payment" });
 
       try {
-        const data = (await verifyCheckoutPayment(sessionId)) as
+        const data = (await verifyCheckoutSession(sessionId)) as
           | VerifyResponse
           | null;
 

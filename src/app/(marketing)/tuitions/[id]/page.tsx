@@ -13,7 +13,7 @@ import {
 import { AlertCircle, Bookmark, ChevronRight, Crown, Loader2, RefreshCw, Star } from "lucide-react";
 import { toast } from "sonner";
 
-import { fetchMentorTuitions, fetchMentorTuitionById, createApplication, fetchRatings } from "@/lib/action";
+import { fetchMentorTuitions, fetchMentorTuitionById, createApplication, fetchRatings, API_URL } from "@/lib/action";
 import { authClient } from "@/lib/auth-client";
 import { isTuitionSaved, readSavedTuitions, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
@@ -451,7 +451,7 @@ export default function TuitionDetailsPage() {
             Couldn&apos;t load tuition details
           </p>
           <p className="text-xs text-slate-500">
-            Make sure the API is running at {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}.
+            Make sure the API is running at {API_URL}.
           </p>
           <Button
             variant="outline"
@@ -564,7 +564,7 @@ export default function TuitionDetailsPage() {
                   "No description was provided for this tuition yet."}
               </p>
 
-              {/* Tutor card */}
+              {/* Mentor card */}
               <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-sm font-semibold text-white">
@@ -876,7 +876,7 @@ export default function TuitionDetailsPage() {
                         {(() => {
                           const roleLower = (planUser?.role ?? "").toLowerCase();
                           const isMentorOrAdmin =
-                            roleLower === "mentor" || roleLower === "admin" || roleLower === "tutor";
+                            roleLower === "mentor" || roleLower === "admin";
                           if (isMentorOrAdmin) {
                             return (
                               <p className="text-xs text-red-600 sm:flex-1">

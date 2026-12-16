@@ -23,7 +23,7 @@ const values = [
     icon: BookOpen,
     title: "Learning That Fits",
     description:
-      "From one-to-one tutoring to group batches, online or offline — find the format that works for you.",
+      "From one-on-one mentoring to group batches, online or offline — find the format that works for you.",
   },
 ];
 
@@ -36,7 +36,7 @@ export default function AboutPage() {
           Making quality mentorship easy to find
         </h1>
         <p className="mt-4 text-base leading-7 text-slate-600">
-          MentorLagbe is an EdTech platform that helps students discover verified tutors and
+          MentorLagbe is an EdTech platform that helps students discover verified mentors and
           mentorship batches — nearby or online. Our goal is simple: connect the right student
           with the right mentor, with clarity and trust.
         </p>
@@ -64,7 +64,7 @@ export default function AboutPage() {
         <h2 className="text-xl font-semibold text-slate-900">Our mission</h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-600">
           We believe every student deserves access to the right guidance. MentorLagbe reduces the
-          friction of finding tutors by bringing listings, applications, and trusted profiles into
+          friction of finding mentors by bringing listings, applications, and trusted profiles into
           one platform — so students can focus on learning and mentors can focus on teaching.
         </p>
       </div>

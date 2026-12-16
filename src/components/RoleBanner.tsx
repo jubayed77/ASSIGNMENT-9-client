@@ -37,7 +37,7 @@ function roleLabel(role: string | null | undefined): string {
   const normalized = (role ?? "").trim().toLowerCase();
   if (normalized === "admin") return "Admin";
   if (normalized === "student") return "Student";
-  if (normalized === "tutor" || normalized === "mentor") return "Mentor";
+  if (normalized === "mentor") return "Mentor";
   return "MentorLagbe";
 }
 
@@ -46,7 +46,7 @@ type BannerCta = { label: string; href: string };
 function getBannerCta(role: string | null | undefined): BannerCta {
   const normalized = (role ?? "").trim().toLowerCase();
   if (normalized === "admin") return { label: "Go to Dashboard", href: "/dashboard" };
-  if (normalized === "tutor" || normalized === "mentor") {
+  if (normalized === "mentor") {
     return { label: "Post Tuition", href: "/dashboard/mentor/post-tuition" };
   }
   // student + guest (not logged in)
@@ -74,7 +74,7 @@ function BannerCtaButton({ cta }: { cta: BannerCta }) {
  * - Not logged in  -> BANNER_CONFIG.newVisitor
  * - role=admin     -> BANNER_CONFIG.admin
  * - role=student   -> BANNER_CONFIG.student
- * - role=tutor     -> BANNER_CONFIG.mentor
+ * - role=mentor     -> BANNER_CONFIG.mentor
  *
  * Single image  -> static next/image.
  * Multiple      -> Shadcn Carousel (auto-slide 4s, pause on hover, loop, dots).
