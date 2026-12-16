@@ -528,20 +528,32 @@ export default function PostTuitionPage() {
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting || isLoading || limitReached}
-              className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 size-4 animate-spin" />
-                  Posting...
-                </>
-              ) : (
-                "Post Tuition"
-              )}
-            </Button>
+            {limitReached ? (
+              // Free limit finished → button becomes an upgrade CTA to /pricing
+              <Button
+                type="button"
+                onClick={() => router.push("/pricing")}
+                className="h-10 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-white shadow-md shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
+              >
+                <Crown data-icon="inline-start" />
+                Premium to Post
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                disabled={isSubmitting || isLoading}
+                className="h-10 rounded-full bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" />
+                    Posting...
+                  </>
+                ) : (
+                  "Post Tuition"
+                )}
+              </Button>
+            )}
           </div>
         </div>
       </form>

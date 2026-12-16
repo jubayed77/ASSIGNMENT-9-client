@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Crown, Lock, Star, X } from "lucide-react";
 
@@ -54,9 +53,11 @@ function getButtonState(
     return { label: "View Only", disabled: true, action: "none" };
   }
 
-  // Logged in — free plan card
+  // Logged in — free plan card (current plan only when the user is actually free)
   if (plan.type === "free") {
-    return { label: "Current Plan", disabled: true, action: "none" };
+    return premium
+      ? { label: "Free Plan", disabled: true, action: "none" }
+      : { label: "Your Current Plan", disabled: true, action: "none" };
   }
 
   // Logged in — pro cards, wrong role
@@ -68,9 +69,9 @@ function getButtonState(
     };
   }
 
-  // Logged in — matching role, already premium
+  // Logged in — matching role, already premium → their current plan
   if (premium) {
-    return { label: "Current Plan ✓", disabled: true, action: "none" };
+    return { label: "Your Current Plan", disabled: true, action: "none" };
   }
 
   return { label: "Buy Lifetime Access", disabled: false, action: "subscribe" };
@@ -135,15 +136,6 @@ export function PricingSection() {
   const user = session?.user;
   const loggedIn = Boolean(session);
   const role = normalizeRole(user?.role);
-  const premium = isPremium(user);
-
-  // Premium users cannot visit pricing — redirect to dashboard
-  useEffect(() => {
-    if (isPending) return;
-    if (loggedIn && premium && role !== "admin") {
-      router.replace("/dashboard");
-    }
-  }, [isPending, loggedIn, premium, role, router]);
 
   // Guard against a stale module graph during dev hot-reload.
   const allPlans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
@@ -200,6 +192,7 @@ export function PricingSection() {
             : plans.map((plan) => {
                 const state = getButtonState(plan, user, loggedIn);
                 const isPro = plan.type !== "free";
+                const isCurrentPlan = state.label === "Your Current Plan";
 
                 return (
                   <Card
@@ -220,7 +213,7 @@ export function PricingSection() {
                     ) : null}
 
                     <CardHeader className="px-6 pt-6 pb-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-lg font-bold text-slate-900">
                           {plan.name}
                         </h3>
@@ -232,6 +225,11 @@ export function PricingSection() {
                           >
                             <Star className="size-3.5 fill-amber-400 text-amber-400" />
                           </span>
+                        ) : null}
+                        {isCurrentPlan ? (
+                          <Badge className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Your Current Plan
+                          </Badge>
                         ) : null}
                       </div>
 
