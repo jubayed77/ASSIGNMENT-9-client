@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -23,8 +24,6 @@ type Tuition = {
   approvalStatus: "pending" | "approved" | "rejected";
   createdAt?: string;
 };
-
-const API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/mentor-tuition-post`;
 
 // Pending posts always come first, then approved, then rejected
 const STATUS_ORDER: Record<Tuition["approvalStatus"], number> = {
@@ -72,9 +71,7 @@ function TuitionsContent() {
 
     async function fetchTuitions() {
       try {
-        const res = await fetch(API, { cache: "no-store" });
-        if (!res.ok) throw new Error("Failed to fetch");
-        const data: Tuition[] = await res.json();
+        const data = (await fetchMentorTuitions()) as Tuition[];
         if (!cancelled) {
           setTuitions(sortTuitions(data));
           setLoading(false);
@@ -106,13 +103,7 @@ function TuitionsContent() {
     try {
       setActionId(id);
 
-      const res = await fetch(`${API}/${id}`, {
-        method: "PUT", // PUT (not PATCH) so it does not 404
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvalStatus }),
-      });
-
-      if (!res.ok) throw new Error("Failed to update");
+      await updateMentorTuition(id, { approvalStatus }); // PUT (not PATCH) so it does not 404
 
       toast.success(
         approvalStatus === "approved" ? "Tuition approved" : "Tuition rejected"

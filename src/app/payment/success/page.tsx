@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 
+import { verifyCheckoutPayment } from "@/lib/action";
+
 export default function PaymentSuccessPage() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id") ?? "";
@@ -13,15 +15,14 @@ export default function PaymentSuccessPage() {
     if (!sessionId) return;
 
     // Try to fetch transaction details from our backend
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-    fetch(`${apiBase}/payments/checkout-verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId }),
-    })
-      .then((res) => res.json())
+    verifyCheckoutPayment(sessionId)
       .then((data) => {
-        const id = data?.payment?.transactionId ?? data?.transactionId ?? "";
+        const result = data as {
+          payment?: { transactionId?: string };
+          transactionId?: string;
+        } | null;
+        const id =
+          result?.payment?.transactionId ?? result?.transactionId ?? "";
         setTxnId(id || sessionId);
       })
       .catch(() => {

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react"
 import { Star } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+import { fetchUsers, fetchMentorTuitions } from "@/lib/action"
 
 type User = {
   _id?: string
@@ -34,14 +33,12 @@ export default function TopStats() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const [usersRes, tuitionsRes, ratingsRes] = await Promise.all([
-          fetch(`${API_BASE}/users`),
-          fetch(`${API_BASE}/mentor-tuition-post`),
+        const [users, tuitions, ratingsRes] = await Promise.all([
+          fetchUsers(),
+          fetchMentorTuitions(),
           fetch("/api/ratings", { cache: "no-store" }),
         ])
 
-        const users: unknown = await usersRes.json()
-        const tuitions: unknown = await tuitionsRes.json()
         const ratingStats = (await ratingsRes.json().catch(() => ({}))) as RatingStatsResponse
 
         const safeUsers = Array.isArray(users) ? (users as User[]) : []

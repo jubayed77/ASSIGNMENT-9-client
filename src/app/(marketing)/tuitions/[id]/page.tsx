@@ -13,6 +13,7 @@ import {
 import { AlertCircle, Bookmark, ChevronRight, Crown, Loader2, RefreshCw, Star } from "lucide-react";
 import { toast } from "sonner";
 
+import { fetchMentorTuitions, fetchMentorTuitionById, createApplication, fetchRatings } from "@/lib/action";
 import { authClient } from "@/lib/auth-client";
 import { isTuitionSaved, readSavedTuitions, toggleSavedTuition } from "@/lib/saved-tuitions";
 import { cn } from "@/lib/utils";
@@ -28,10 +29,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const TUITIONS_API = `${API_BASE_URL}/mentor-tuition-post`;
-const APPLY_API = `${API_BASE_URL}/tuition-apply`;
 
 type Tuition = {
   _id?: string;
@@ -218,14 +215,14 @@ export default function TuitionDetailsPage() {
 
       try {
         // Try the single-tuition endpoint first.
-        const singleResponse = await fetch(
-          `${TUITIONS_API}/${encodeURIComponent(tuitionId)}`,
-          { cache: "no-store", signal: controller.signal }
-        );
+        // fetchMentorTuitionById rejects on non-OK responses, so fall back
+        // to the list below when it fails.
+        const data = await fetchMentorTuitionById(
+          tuitionId,
+          controller.signal
+        ).catch(() => null);
 
-        if (singleResponse.ok) {
-          const data = (await singleResponse.json()) as unknown;
-
+        if (data !== null) {
           // Some APIs return the document directly, others wrap it.
           const doc =
             data && typeof data === "object" && !Array.isArray(data)
@@ -247,16 +244,7 @@ export default function TuitionDetailsPage() {
         }
 
         // Fallback: fetch the list and find the matching tuition by _id.
-        const listResponse = await fetch(TUITIONS_API, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!listResponse.ok) {
-          throw new Error(`Request failed with status ${listResponse.status}`);
-        }
-
-        const list = (await listResponse.json()) as unknown;
+        const list = await fetchMentorTuitions(controller.signal);
         const items = Array.isArray(list) ? (list as Tuition[]) : [];
         const found = items.find(
           (item) => item._id === tuitionId || item.id === tuitionId
@@ -292,16 +280,7 @@ export default function TuitionDetailsPage() {
     async function loadRatings() {
       setRatingsLoading(true);
       try {
-        const response = await fetch(
-          `/api/ratings?tuitionId=${encodeURIComponent(tuitionId)}`,
-          { cache: "no-store", signal: controller.signal }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to load ratings");
-        }
-
-        const data = (await response.json()) as {
+        const data = (await fetchRatings(tuitionId, controller.signal)) as {
           avgRating?: number;
           count?: number;
           ratings?: RatingItem[];
@@ -372,15 +351,7 @@ export default function TuitionDetailsPage() {
         createdAt: new Date().toISOString(),
       };
 
-      const response = await fetch(APPLY_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to submit application");
-      }
+      await createApplication(payload);
 
       toast.success("Application submitted", {
         description: "The mentor will review your request soon.",
@@ -480,7 +451,7 @@ export default function TuitionDetailsPage() {
             Couldn&apos;t load tuition details
           </p>
           <p className="text-xs text-slate-500">
-            Make sure the API is running at {TUITIONS_API}.
+            Make sure the API is running at {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}.
           </p>
           <Button
             variant="outline"
@@ -632,13 +603,13 @@ export default function TuitionDetailsPage() {
                     onSubmitted={(result) => {
                       setRatingSummary(result);
                       // Refresh recent reviews list after a new rating.
-                      void fetch(`/api/ratings?tuitionId=${encodeURIComponent(tuitionId)}`, {
-                        cache: "no-store",
-                      })
-                        .then((r) => r.json())
-                        .then((data: { ratings?: RatingItem[] }) => {
+                      void fetchRatings(tuitionId)
+                        .then((data) => {
+                          const ratingsData = data as { ratings?: RatingItem[] };
                           setRecentRatings(
-                            Array.isArray(data.ratings) ? data.ratings.slice(0, 3) : []
+                            Array.isArray(ratingsData.ratings)
+                              ? ratingsData.ratings.slice(0, 3)
+                              : []
                           );
                         })
                         .catch(() => {});

@@ -10,8 +10,7 @@ import {
   CardContent,
   CardHeader,
 } from "@/components/ui/card"
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+import { fetchMentorTuitions, fetchApplications } from "@/lib/action"
 
 type Tuition = {
   _id: string
@@ -38,16 +37,15 @@ export default function MostPopularTution() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [tuitionRes, appRes] = await Promise.all([
-          fetch(`${API_BASE}/mentor-tuition-post`),
-          fetch(`${API_BASE}/tuition-apply`),
+        const [tuitionData, appData] = await Promise.all([
+          fetchMentorTuitions(),
+          fetchApplications(),
         ])
 
-        const tuitionData = await tuitionRes.json()
-        const appData = await appRes.json()
-
-        setTuitions(Array.isArray(tuitionData) ? tuitionData : [])
-        setApplications(Array.isArray(appData) ? appData : [])
+        setTuitions(Array.isArray(tuitionData) ? (tuitionData as Tuition[]) : [])
+        setApplications(
+          Array.isArray(appData) ? (appData as Application[]) : []
+        )
       } catch {
         toast.error("Failed to load featured tuitions")
       } finally {

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+import { fetchMyPayments, fetchAllPayments } from "@/lib/action";
 import { normalizeRole } from "@/lib/dashboard";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +19,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -107,24 +106,11 @@ export default function TransactionsPage() {
     async function loadPayments() {
       setState("loading");
       try {
-        const url =
+        const list = (
           role === "admin"
-            ? `${API_BASE}/payments`
-            : `${API_BASE}/payments/my?email=${encodeURIComponent(email)}`;
-
-        const res = await fetch(url, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!res.ok) {
-          throw new Error(`Request failed with status ${res.status}`);
-        }
-
-        const data = (await res.json()) as unknown;
-        const list = Array.isArray(data)
-          ? (data as Payment[])
-          : ((data as { payments?: Payment[] }).payments ?? []);
+            ? await fetchAllPayments(controller.signal)
+            : await fetchMyPayments(email, controller.signal)
+        ) as Payment[];
 
         if (controller.signal.aborted) return;
         setPayments(list);

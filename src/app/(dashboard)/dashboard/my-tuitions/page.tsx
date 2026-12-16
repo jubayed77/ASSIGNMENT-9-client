@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -44,9 +45,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const TUITIONS_API = `${API_BASE}/mentor-tuition-post`;
 
 type ApprovalStatus = "pending" | "approved" | "rejected";
 
@@ -208,13 +206,7 @@ export default function MyTuitionsPage() {
       name: userName ?? "",
     };
 
-    fetch(TUITIONS_API, { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json() as Promise<unknown>;
-      })
+    fetchMentorTuitions(controller.signal)
       .then((data: unknown) => {
         if (controller.signal.aborted) return;
         const list = Array.isArray(data) ? (data as Tuition[]) : [];
@@ -239,18 +231,7 @@ export default function MyTuitionsPage() {
     id: string,
     updates: Partial<Pick<Tuition, "title" | "monthlyFee" | "isActive">>
   ) {
-    const response = await fetch(
-      `${TUITIONS_API}/${encodeURIComponent(id)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Request failed with status ${response.status}`);
-    }
+    await updateMentorTuition(id, updates);
 
     setTuitions((current) =>
       current.map((tuition) =>
@@ -351,14 +332,7 @@ export default function MyTuitionsPage() {
     setBusyId(id);
 
     try {
-      const response = await fetch(
-        `${TUITIONS_API}/${encodeURIComponent(id)}`,
-        { method: "DELETE" }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
+      await deleteMentorTuition(id);
 
       setTuitions((current) =>
         current.filter((tuition) => tuitionKey(tuition) !== id)
@@ -433,7 +407,7 @@ export default function MyTuitionsPage() {
                       Couldn&apos;t load your tuitions
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {TUITIONS_API}.
+                      Make sure the API is running at {`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/mentor-tuition-post`}.
                     </p>
                     <Button
                       variant="outline"

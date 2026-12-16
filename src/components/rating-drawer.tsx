@@ -15,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { submitRating, fetchRatings } from "@/lib/action";
 import { cn } from "@/lib/utils";
 
 type RatingDrawerProps = {
@@ -96,26 +97,20 @@ export function RatingDrawer({
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/ratings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tuitionId,
-          rating,
-          comment: comment.trim(),
-          reviewerName: reviewerName.trim() || "Anonymous",
-          reviewerEmail: reviewerEmail.trim(),
-          reviewerId: reviewerId.trim(),
-        }),
-      });
-
-      const data = (await response.json()) as {
+      const data = (await submitRating({
+        tuitionId,
+        rating,
+        comment: comment.trim(),
+        reviewerName: reviewerName.trim() || "Anonymous",
+        reviewerEmail: reviewerEmail.trim(),
+        reviewerId: reviewerId.trim(),
+      })) as {
         success?: boolean;
         updated?: boolean;
         error?: string;
       };
 
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.error || "Failed to submit rating");
       }
 
@@ -125,20 +120,14 @@ export function RatingDrawer({
 
       // Refresh aggregate (avg/count) for the parent.
       try {
-        const aggRes = await fetch(
-          `/api/ratings?tuitionId=${encodeURIComponent(tuitionId)}`,
-          { cache: "no-store" }
-        );
-        if (aggRes.ok) {
-          const agg = (await aggRes.json()) as {
-            avgRating?: number;
-            count?: number;
-          };
-          onSubmitted?.({
-            avgRating: Number(agg.avgRating ?? 0),
-            count: Number(agg.count ?? 0),
-          });
-        }
+        const agg = (await fetchRatings(tuitionId)) as {
+          avgRating?: number;
+          count?: number;
+        };
+        onSubmitted?.({
+          avgRating: Number(agg.avgRating ?? 0),
+          count: Number(agg.count ?? 0),
+        });
       } catch {
         // Non-blocking: rating was saved even if aggregate refresh fails.
       }

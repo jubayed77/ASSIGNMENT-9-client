@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { verifyCheckoutPayment } from "@/lib/action";
 
 type VerifyResponse = {
   success?: boolean;
@@ -49,24 +50,15 @@ export function PaymentVerify() {
     // Guard against duplicate calls (React StrictMode / re-renders).
     verifiedRef.current = true;
 
-    const apiBase =
-      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
     const verifyPayment = async () => {
       toast.loading("Verifying payment...", { id: "verify-payment" });
 
       try {
-        const res = await fetch(`${apiBase}/payments/checkout-verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId }),
-        });
-
-        const data = (await res.json().catch(() => null)) as
+        const data = (await verifyCheckoutPayment(sessionId)) as
           | VerifyResponse
           | null;
 
-        if (res.ok && data?.success === true) {
+        if (data?.success === true) {
           toast.success("Payment verified! You are now Pro.", {
             id: "verify-payment",
           });

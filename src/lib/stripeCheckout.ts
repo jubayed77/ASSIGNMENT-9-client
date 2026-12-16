@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { createCheckoutSession } from "@/lib/action";
 import type { PlanType } from "@/lib/planLimits";
 
 export type CheckoutPlanType = Extract<PlanType, "pro-mentor" | "pro-student">;
@@ -26,21 +27,9 @@ export function useStripeCheckout() {
     }
 
     try {
-      const res = await fetch("/api/checkout_sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planType }),
-      });
+      const data = await createCheckoutSession(planType);
 
-      const data = (await res.json().catch(() => null)) as
-        | { url?: string; error?: string }
-        | null;
-
-      if (!res.ok) {
-        throw new Error(data?.error ?? "Failed to create checkout session.");
-      }
-
-      if (!data?.url) {
+      if (!data.url) {
         throw new Error("Checkout URL missing from server response.");
       }
 

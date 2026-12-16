@@ -5,6 +5,7 @@ import { AlertCircle, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { fetchApplications, updateApplicationStatus } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,9 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const APPLY_API = `${API_BASE}/tuition-apply`;
 
 type ApplicationStatus = "pending" | "accepted" | "rejected";
 
@@ -121,20 +119,11 @@ export default function ApplicantsPage() {
     const controller = new AbortController();
 
     // ✅ দুটোই পাঠানো হচ্ছে (mentorEmail এবং mentorId) যাতে কোনো application মিস না হয়
-    const params = new URLSearchParams();
-    if (mentorEmail) params.set("mentorEmail", mentorEmail);
-    if (mentorId) params.set("mentorId", mentorId);
+    const params: Record<string, string> = {};
+    if (mentorEmail) params.mentorEmail = mentorEmail;
+    if (mentorId) params.mentorId = mentorId;
 
-    fetch(`${APPLY_API}?${params.toString()}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json() as Promise<unknown>;
-      })
+    fetchApplications(params, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         setApplications(Array.isArray(data) ? (data as Application[]) : []);
@@ -158,15 +147,7 @@ export default function ApplicantsPage() {
     setBusyId(id);
 
     try {
-      const response = await fetch(`${APPLY_API}/${encodeURIComponent(id)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to update status");
-      }
+      await updateApplicationStatus(id, status);
 
       setApplications((current) =>
         current.map((app) =>
@@ -246,7 +227,7 @@ export default function ApplicantsPage() {
                       Couldn&apos;t load applicants
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {APPLY_API}.
+                      Make sure the API is running.
                     </p>
                     <Button
                       variant="outline"

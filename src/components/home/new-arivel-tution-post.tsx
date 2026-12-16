@@ -10,8 +10,7 @@ import {
   CardContent,
   CardHeader,
 } from "@/components/ui/card"
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+import { fetchMentorTuitions } from "@/lib/action"
 
 type Tuition = {
   _id: string
@@ -33,8 +32,7 @@ export default function NewArrivalTuitions() {
   useEffect(() => {
     async function loadData() {
       try {
-        const res = await fetch(`${API_BASE}/mentor-tuition-post`)
-        const data = await res.json()
+        const data: unknown = await fetchMentorTuitions()
 
         // ১. শুধু Approved tuition নিবো
         const approved = (Array.isArray(data) ? data : []).filter(

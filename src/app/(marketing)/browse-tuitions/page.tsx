@@ -15,6 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import { fetchMentorTuitions } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -34,8 +35,6 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const TUITIONS_API = `${API_BASE_URL}/mentor-tuition-post`;
 const PAGE_SIZE = 6;
 
 type Tuition = {
@@ -178,13 +177,7 @@ export default function BrowseTuitionsPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(TUITIONS_API, { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json() as Promise<unknown>;
-      })
+    fetchMentorTuitions(controller.signal)
       .then((data: unknown) => {
         if (controller.signal.aborted) return;
         const list = Array.isArray(data) ? (data as Tuition[]) : [];
@@ -406,7 +399,7 @@ export default function BrowseTuitionsPage() {
               Couldn&apos;t load tuitions
             </p>
             <p className="text-xs text-muted-foreground">
-              Make sure the API is running at {TUITIONS_API}.
+              Make sure the API is running at {process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}.
             </p>
             <Button
               variant="outline"

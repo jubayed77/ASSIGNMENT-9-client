@@ -7,6 +7,7 @@ import { Crown, Loader2 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
+import { fetchMentorTuitions, createMentorTuition } from "@/lib/action"
 import {
   FREE_MENTOR_TUITION_LIMIT,
   canPostTuition,
@@ -24,8 +25,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
 
 // ─── Dropdown options ──────────────────────────────────────
 const SUBJECTS = ["Mathematics", "Physics", "Chemistry", "English", "Programming"]
@@ -94,8 +93,7 @@ export default function PostTuitionPage() {
         return
       }
       try {
-        const res = await fetch(`${API_BASE}/mentor-tuition-post`, { cache: "no-store" })
-        const data: unknown = await res.json()
+        const data: unknown = await fetchMentorTuitions()
         const list = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
         const mine = list.filter((t) => {
           // পুরনো (tutor*) ও নতুন (mentor*) দুই ফিল্ডই ম্যাচ করো
@@ -216,24 +214,7 @@ export default function PostTuitionPage() {
         createdAt: new Date().toISOString(),
       }
 
-      const res = await fetch(`${API_BASE}/mentor-tuition-post`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-
-      if (res.status === 403) {
-        toast.error("Your free post limit is finished.", {
-          description: "If you want to post more tuitions, please pay and upgrade to Premium.",
-        })
-        router.push("/pricing")
-        return
-      }
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.message || "Failed to post tuition")
-      }
+      await createMentorTuition(payload)
 
       toast.success("Tuition posted", {
         description: "Your tuition listing has been submitted for review.",

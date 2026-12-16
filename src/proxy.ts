@@ -18,13 +18,13 @@ export function proxy(request: NextRequest) {
 
   // ১. লগআউট থাকলে প্রাইভেট রুটে গেলে → sign-in এ রিডাইরেক্ট
   if (isPrivate && !isLoggedIn) {
-    const loginUrl = new URL("/sign-in", request.url)
+    const loginUrl = new URL("/signin", request.url)
     loginUrl.searchParams.set("callbackUrl", pathname)
     return NextResponse.redirect(loginUrl)
   }
 
   // ২. লগইন থাকলে sign-in বা sign-up এ গেলে → হোম পেজে পাঠাও
-  if (isLoggedIn && (pathname === "/sign-in" || pathname === "/sign-up")) {
+  if (isLoggedIn && (pathname === "/signin" || pathname === "/signup")) {
     return NextResponse.redirect(new URL("/", request.url))
   }
 
@@ -36,7 +36,7 @@ export const config = {
     "/dashboard/:path*",
     "/payment/:path*",
     "/tuitions/:path*",
-    "/sign-in",
-    "/sign-up",
+    "/signin",
+    "/signup",
   ],
 }

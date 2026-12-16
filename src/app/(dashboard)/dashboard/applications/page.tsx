@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { fetchApplications, deleteApplication } from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,9 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const APPLY_API = `${API_BASE}/tuition-apply`;
 
 type Application = {
   _id?: string;
@@ -102,22 +100,14 @@ export default function ApplicationsPage() {
         // GET applications for the logged-in student.
         // Example: GET http://localhost:8000/tuition-apply?studentEmail=student@example.com
         // We pass both email and id (server matches either) so no application is missed.
-        const params = new URLSearchParams();
-        if (studentEmail) params.set("studentEmail", studentEmail);
-        if (studentId) params.set("studentId", studentId);
+        const params: Record<string, string> = {};
+        if (studentEmail) params.studentEmail = studentEmail;
+        if (studentId) params.studentId = studentId;
 
-        const res = await fetch(`${APPLY_API}?${params.toString()}`, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!res.ok) throw new Error("Failed to load applications");
-
-        const data = (await res.json()) as unknown;
+        const list = await fetchApplications(params, controller.signal);
         if (controller.signal.aborted) return;
 
-        const list = Array.isArray(data) ? (data as Application[]) : [];
-        setApplications(list);
+        setApplications(Array.isArray(list) ? (list as Application[]) : []);
         setState("success");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -136,11 +126,7 @@ export default function ApplicationsPage() {
       setActionId(id);
 
       // DELETE http://localhost:8000/tuition-apply/:id
-      const res = await fetch(`${APPLY_API}/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) throw new Error("Failed to cancel application");
+      await deleteApplication(id);
 
       toast.success("Application cancelled");
       setRefreshKey((key) => key + 1); // refetch list

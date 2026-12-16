@@ -1,7 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+  fetchAllPayments,
+  fetchApplications,
+  fetchMentorTuitions,
+  fetchUsers,
+} from "@/lib/action";
 import type {
   ApiApplication,
   ApiPayment,
@@ -11,9 +17,6 @@ import type {
   OverviewUser,
 } from "./types";
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 type ApiState<T> = {
   data: T | null;
   loading: boolean;
@@ -22,11 +25,18 @@ type ApiState<T> = {
 };
 
 /** Tiny fetch hook shared by all three overviews. */
-function useApiData<T>(path: string): ApiState<T> {
+function useApiData<T>(fetcher: () => Promise<T>): ApiState<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
+
+  // Track the latest fetcher in a ref so callers can pass inline closures
+  // without the effect re-running on every render.
+  const fetcherRef = useRef(fetcher);
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  }, [fetcher]);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -37,16 +47,8 @@ function useApiData<T>(path: string): ApiState<T> {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(`${API_BASE}${path}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json() as Promise<T>;
-      })
+    fetcherRef
+      .current()
       .then((result) => {
         if (controller.signal.aborted) return;
         setData(result);
@@ -62,7 +64,7 @@ function useApiData<T>(path: string): ApiState<T> {
       });
 
     return () => controller.abort();
-  }, [path, version]);
+  }, [version]);
 
   return { data, loading, error, reload };
 }
@@ -213,9 +215,13 @@ type OverviewResult = {
 
 /** Admin cards: users, tutors, tuition approval counters and real revenue. */
 export function useAdminOverview(): OverviewResult {
-  const users = useApiData<ApiUser[]>("/users");
-  const tuitions = useApiData<ApiTuition[]>("/mentor-tuition-post");
-  const payments = useApiData<ApiPayment[]>("/payments");
+  const users = useApiData<ApiUser[]>(() => fetchUsers() as Promise<ApiUser[]>);
+  const tuitions = useApiData<ApiTuition[]>(
+    () => fetchMentorTuitions() as Promise<ApiTuition[]>
+  );
+  const payments = useApiData<ApiPayment[]>(
+    () => fetchAllPayments() as Promise<ApiPayment[]>
+  );
 
   const userList = asArray(users.data);
   const tuitionList = asArray(tuitions.data);
@@ -266,8 +272,12 @@ export function useAdminOverview(): OverviewResult {
 
 /** Mentor cards: their posts, approvals, applicants and plan. */
 export function useMentorOverview(user: OverviewUser): OverviewResult {
-  const tuitions = useApiData<ApiTuition[]>("/mentor-tuition-post");
-  const applications = useApiData<ApiApplication[]>("/applications");
+  const tuitions = useApiData<ApiTuition[]>(
+    () => fetchMentorTuitions() as Promise<ApiTuition[]>
+  );
+  const applications = useApiData<ApiApplication[]>(
+    () => fetchApplications() as Promise<ApiApplication[]>
+  );
 
   const myTuitions = asArray(tuitions.data).filter((tuition) =>
     belongsToMentor(tuition, user)
@@ -304,7 +314,9 @@ export function useMentorOverview(user: OverviewUser): OverviewResult {
 
 /** Student cards: applications, accepted, pending and plan. */
 export function useStudentOverview(user: OverviewUser): OverviewResult {
-  const applications = useApiData<ApiApplication[]>("/applications");
+  const applications = useApiData<ApiApplication[]>(
+    () => fetchApplications() as Promise<ApiApplication[]>
+  );
 
   const myApplications = asArray(applications.data).filter((application) =>
     belongsToStudent(application, user)

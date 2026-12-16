@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, ChevronDown, RefreshCw, Trash2, Users } from "lucide-react";
+
+import { deleteUser, fetchUsers } from "@/lib/action";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -13,8 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-
-const USERS_API = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/users`;
 
 /** Shape of a user document returned by GET /users. */
 type ApiUser = {
@@ -96,13 +96,7 @@ export default function UsersPage() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch(USERS_API, { cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        return response.json() as Promise<unknown>;
-      })
+    fetchUsers(controller.signal)
       .then((data: unknown) => {
         if (controller.signal.aborted) return;
         setUsers(Array.isArray(data) ? (data as ApiUser[]) : []);
@@ -131,12 +125,7 @@ export default function UsersPage() {
 
     setDeletingId(id);
     try {
-      const response = await fetch(`${USERS_API}/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        throw new Error(`Request failed with status ${response.status}`);
-      }
+      await deleteUser(id);
       setUsers((current) => current.filter((item) => (item._id ?? item.id) !== id));
     } catch {
       window.alert("Could not remove the user. Make sure the server is running.");
@@ -188,7 +177,7 @@ export default function UsersPage() {
                       Couldn&apos;t load users
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {USERS_API}.
+                      Make sure the API is running at {`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/users`}.
                     </p>
                     <Button
                       variant="outline"
