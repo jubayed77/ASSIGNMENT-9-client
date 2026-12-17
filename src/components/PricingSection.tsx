@@ -37,7 +37,6 @@ function getButtonState(
     (plan.audience === "mentor" && isMentor) ||
     (plan.audience === "student" && isStudent);
 
-  // Not logged in
   if (!loggedIn) {
     if (plan.type === "free") {
       return { label: "Get Started", disabled: false, action: "signup" };
@@ -45,7 +44,6 @@ function getButtonState(
     return { label: "Sign in to Buy", disabled: false, action: "signin" };
   }
 
-  // Admin — view only, all buttons disabled
   if (isAdmin) {
     if (plan.type === "free") {
       return { label: "Free Plan", disabled: true, action: "none" };
@@ -53,14 +51,12 @@ function getButtonState(
     return { label: "View Only", disabled: true, action: "none" };
   }
 
-  // Logged in — free plan card (current plan only when the user is actually free)
   if (plan.type === "free") {
     return premium
       ? { label: "Free Plan", disabled: true, action: "none" }
       : { label: "Your Current Plan", disabled: true, action: "none" };
   }
 
-  // Logged in — pro cards, wrong role
   if (!isMatchingRole) {
     return {
       label: plan.audience === "mentor" ? "For Mentors Only" : "For Students Only",
@@ -69,7 +65,6 @@ function getButtonState(
     };
   }
 
-  // Logged in — matching role, already premium → their current plan
   if (premium) {
     return { label: "Current Plan ✓", disabled: true, action: "none" };
   }
@@ -126,7 +121,6 @@ function visiblePlansForRole(role: "guest" | "student" | "mentor" | "admin", pla
   if (role === "mentor") {
     return plans.filter((p) => p.type === "free" || p.type === "pro-mentor");
   }
-  // guest/admin: show all plans
   return plans;
 }
 
@@ -138,11 +132,9 @@ export function PricingSection() {
   const role = normalizeRole(user?.role);
   const premiumUser = isPremium(user);
 
-  // Guard against a stale module graph during dev hot-reload.
   const allPlans: PlanConfig[] = Array.isArray(planConfig) ? planConfig : [];
   const plans = visiblePlansForRole(role, allPlans);
 
-  // Shared checkout logic — also used by <UpgradePlanModal />.
   const handleStripeCheckout = useStripeCheckout();
 
   function handleAction(state: ButtonState, planType: PlanType) {
@@ -166,11 +158,10 @@ export function PricingSection() {
       className="w-full scroll-mt-20 bg-gradient-to-b from-indigo-50/50 via-white to-indigo-50/30 py-14"
     >
       <div className="mx-auto max-w-6xl px-4">
-        {/* Heading */}
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="pricing-heading"
-            className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-slate-900 dark:text-foreground sm:text-3xl"
           >
             Choose Your Plan
           </h2>
@@ -180,7 +171,6 @@ export function PricingSection() {
           </p>
         </div>
 
-        {/* Already Pro? Tell the user up-front */}
         {!isPending && premiumUser ? (
           <div
             role="status"
@@ -190,7 +180,6 @@ export function PricingSection() {
           </div>
         ) : null}
 
-        {/* Cards */}
         <div
           className={`mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 ${
             plans.length > 2 ? "lg:grid-cols-3" : "lg:max-w-4xl lg:mx-auto"
@@ -210,7 +199,7 @@ export function PricingSection() {
                 return (
                   <Card
                     key={plan.type}
-                    className={`relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white py-0 shadow-sm ${
+                    className={`relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-card py-0 shadow-sm ${
                       plan.highlighted
                         ? "border-indigo-400 ring-1 ring-indigo-200"
                         : isPro
@@ -218,7 +207,6 @@ export function PricingSection() {
                           : "border-border/60"
                     }`}
                   >
-                    {/* Most Popular ribbon */}
                     {plan.badge ? (
                       <Badge className="absolute top-4 right-4 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-1 text-[11px] font-semibold text-white shadow-md shadow-orange-500/25">
                         {plan.badge}
@@ -227,7 +215,7 @@ export function PricingSection() {
 
                     <CardHeader className="px-6 pt-6 pb-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-bold text-slate-900">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-foreground">
                           {plan.name}
                         </h3>
                         {plan.type === "pro-mentor" ? <PlanCrown /> : null}
@@ -251,7 +239,7 @@ export function PricingSection() {
                       </p>
 
                       <div className="mt-4 flex items-baseline gap-1">
-                        <span className="text-4xl font-extrabold text-slate-900">
+                        <span className="text-4xl font-extrabold text-slate-900 dark:text-foreground">
                           ${plan.price}
                         </span>
                         <span className="text-sm text-muted-foreground">
@@ -261,7 +249,6 @@ export function PricingSection() {
                     </CardHeader>
 
                     <CardContent className="flex flex-1 flex-col justify-between px-6 pt-5 pb-6">
-                      {/* Features */}
                       <ul className="space-y-2.5">
                         {plan.features.map((feature) => (
                           <li key={feature.text} className="flex items-start gap-2">
@@ -279,7 +266,7 @@ export function PricingSection() {
                             <span
                               className={`text-sm ${
                                 feature.included
-                                  ? "text-slate-700"
+                                  ? "text-slate-700 dark:text-slate-200"
                                   : "text-slate-400 line-through"
                               }`}
                             >
@@ -289,7 +276,6 @@ export function PricingSection() {
                         ))}
                       </ul>
 
-                      {/* CTA */}
                       <Button
                         type="button"
                         disabled={state.disabled}
@@ -313,7 +299,6 @@ export function PricingSection() {
               })}
         </div>
 
-        {/* Trust note */}
         <p className="mt-8 flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-muted-foreground sm:text-sm">
           <Lock aria-hidden="true" className="size-3.5 shrink-0" />
           Secure payment powered by Stripe · Pay once, use forever · No hidden fees

@@ -36,43 +36,43 @@ export default function HowItWorksPage() {
     <main className="mx-auto w-full max-w-6xl px-4 py-12 md:px-6 md:py-16">
       <div className="mx-auto max-w-3xl text-center">
         <p className="text-sm font-semibold tracking-wide text-indigo-600">How It Works</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-foreground sm:text-4xl">
           Get started in a few simple steps
         </h1>
-        <p className="mt-4 text-base leading-7 text-slate-600">
+        <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300">
           MentorLagbe makes it easy for students to find the right mentor and for mentors to
           reach the right students.
         </p>
       </div>
 
       <section className="mt-12">
-        <h2 className="text-xl font-semibold text-slate-900">For students</h2>
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-foreground">For students</h2>
         <div className="mt-5 grid gap-6 md:grid-cols-3">
           {studentSteps.map((step, index) => {
             const Icon = step.icon;
             return (
-              <div key={step.title} className="rounded-2xl border border-border/60 bg-white p-6 shadow-sm">
+              <div key={step.title} className="rounded-2xl border border-border/60 bg-white dark:bg-card p-6 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex size-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                  <div className="inline-flex size-11 items-center justify-center rounded-xl bg-indigo-50 dark:bg-accent/30 text-indigo-600">
                     <Icon className="size-5" />
                   </div>
                   <span className="text-sm font-semibold text-indigo-600">Step {index + 1}</span>
                 </div>
-                <h3 className="mt-4 text-lg font-semibold text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
+                <h3 className="mt-4 text-lg font-semibold text-slate-900 dark:text-foreground">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{step.description}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      <section className="mt-12 rounded-2xl border border-border/60 bg-white p-6 shadow-sm md:p-8">
-        <h2 className="text-xl font-semibold text-slate-900">For mentors</h2>
+      <section className="mt-12 rounded-2xl border border-border/60 bg-white dark:bg-card p-6 shadow-sm md:p-8">
+        <h2 className="text-xl font-semibold text-slate-900 dark:text-foreground">For mentors</h2>
         <ul className="mt-5 space-y-4">
           {mentorSteps.map((step) => (
             <li key={step} className="flex items-start gap-3">
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-              <span className="text-sm leading-6 text-slate-700">{step}</span>
+              <span className="text-sm leading-6 text-slate-700 dark:text-slate-200">{step}</span>
             </li>
           ))}
         </ul>

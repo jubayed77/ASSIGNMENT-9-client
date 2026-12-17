@@ -24,15 +24,12 @@ type ApiState<T> = {
   reload: () => void;
 };
 
-/** Tiny fetch hook shared by all three overviews. */
 function useApiData<T>(fetcher: () => Promise<T>): ApiState<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
 
-  // Track the latest fetcher in a ref so callers can pass inline closures
-  // without the effect re-running on every render.
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -54,8 +51,10 @@ function useApiData<T>(fetcher: () => Promise<T>): ApiState<T> {
         setData(result);
         setError(false);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (controller.signal.aborted) return;
+        // Keep error log for debugging, but UI will not show the red banner.
+        console.error("Overview data load failed:", err);
         setError(true);
       })
       .finally(() => {
@@ -95,9 +94,7 @@ export function formatMoney(value: number, currency = "bdt"): string {
   return `${symbol}${countFormatter.format(value)}`;
 }
 
-// ─── Payments (real revenue source) ─────────────────────
 
-// Statuses that count as money actually collected.
 const PAID_STATUSES = new Set([
   "paid",
   "complete",
@@ -107,7 +104,6 @@ const PAID_STATUSES = new Set([
   "verified",
 ]);
 
-/** Reads status from whichever field the backend uses; empty = paid. */
 function paymentStatus(payment: ApiPayment): string {
   const raw =
     payment.status ?? payment.payment_status ?? payment.paymentStatus ?? "";
@@ -116,7 +112,6 @@ function paymentStatus(payment: ApiPayment): string {
 
 function isPaidPayment(payment: ApiPayment): boolean {
   const status = paymentStatus(payment);
-  // Some backends only store verified payments and send no status at all.
   if (!status) return true;
   return PAID_STATUSES.has(status);
 }
@@ -130,7 +125,6 @@ function paymentCurrency(payment: ApiPayment): string {
   return (payment.currency ?? "bdt").trim().toLowerCase() || "bdt";
 }
 
-/** Sums paid payments, grouped by currency (mixed currencies join with " + "). */
 function sumPayments(payments: ApiPayment[]): string {
   const totals = new Map<string, number>();
 
@@ -158,11 +152,6 @@ function isMentorRole(role?: string): boolean {
   return normalized === "mentor";
 }
 
-/**
- * A tuition belongs to a mentor when an identity field matches. Older posts
- * (saved before mentor identity was attached) have no owner at all — those are
- * treated as legacy posts so the existing demo data still has an owner.
- */
 function belongsToMentor(tuition: ApiTuition, user: OverviewUser): boolean {
   const mentorId = tuition.mentorId?.trim();
   const mentorEmail = tuition.mentorEmail?.trim().toLowerCase();
@@ -213,7 +202,6 @@ type OverviewResult = {
   reload: () => void;
 };
 
-/** Admin cards: users, mentors, tuition approval counters and real revenue. */
 export function useAdminOverview(): OverviewResult {
   const users = useApiData<ApiUser[]>(() => fetchUsers() as Promise<ApiUser[]>);
   const tuitions = useApiData<ApiTuition[]>(
@@ -226,7 +214,6 @@ export function useAdminOverview(): OverviewResult {
   const userList = asArray(users.data);
   const tuitionList = asArray(tuitions.data);
 
-  // GET /payments may return a bare array or an object holding one.
   const rawPayments = payments.data as
     | ApiPayment[]
     | { payments?: ApiPayment[] }
@@ -242,7 +229,6 @@ export function useAdminOverview(): OverviewResult {
     (tuition) => tuition.approvalStatus === "pending"
   );
 
-  // Real revenue: every successfully paid payment from the API.
   const revenue = sumPayments(paymentList);
 
   return {
@@ -270,13 +256,20 @@ export function useAdminOverview(): OverviewResult {
   };
 }
 
-/** Mentor cards: their posts, approvals, applicants and plan. */
 export function useMentorOverview(user: OverviewUser): OverviewResult {
   const tuitions = useApiData<ApiTuition[]>(
-    () => fetchMentorTuitions() as Promise<ApiTuition[]>
+    () =>
+      fetchMentorTuitions({
+        mentorEmail: user.email,
+        mentorId: user.id,
+      }) as Promise<ApiTuition[]>
   );
   const applications = useApiData<ApiApplication[]>(
-    () => fetchApplications() as Promise<ApiApplication[]>
+    () =>
+      fetchApplications({
+        mentorEmail: user.email,
+        mentorId: user.id,
+      }) as Promise<ApiApplication[]>
   );
 
   const myTuitions = asArray(tuitions.data).filter((tuition) =>
@@ -312,10 +305,13 @@ export function useMentorOverview(user: OverviewUser): OverviewResult {
   };
 }
 
-/** Student cards: applications, accepted, pending and plan. */
 export function useStudentOverview(user: OverviewUser): OverviewResult {
   const applications = useApiData<ApiApplication[]>(
-    () => fetchApplications() as Promise<ApiApplication[]>
+    () =>
+      fetchApplications({
+        studentEmail: user.email,
+        studentId: user.id,
+      }) as Promise<ApiApplication[]>
   );
 
   const myApplications = asArray(applications.data).filter((application) =>

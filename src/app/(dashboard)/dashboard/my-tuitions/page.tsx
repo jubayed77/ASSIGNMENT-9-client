@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
-import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition, API_URL } from "@/lib/action";
+import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,6 +37,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -48,7 +49,6 @@ import {
 
 type ApprovalStatus = "pending" | "approved" | "rejected";
 
-/** Shape of a tuition document returned by GET /mentor-tuition-post. */
 type Tuition = {
   _id?: string;
   id?: string;
@@ -103,11 +103,6 @@ function formatFee(fee?: number | null) {
   return `৳${value.toLocaleString("en-US")}`;
 }
 
-/**
- * A tuition is "mine" when one of its stored mentor fields matches the signed-in
- * user. Older posts (created before mentor identity was attached) have no owner;
- * those are treated as the current mentor's legacy posts, same as the overview.
- */
 function belongsToMentor(tuition: Tuition, mentor: MentorIdentity) {
   const mentorId = tuition.mentorId?.trim();
   const mentorEmail = tuition.mentorEmail?.trim().toLowerCase();
@@ -175,14 +170,13 @@ export default function MyTuitionsPage() {
 
   const [tuitions, setTuitions] = useState<Tuition[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Delete confirmation
   const [deleting, setDeleting] = useState<Tuition | null>(null);
 
-  // Edit dialog
   const [editing, setEditing] = useState<Tuition | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editFee, setEditFee] = useState("");
@@ -196,7 +190,6 @@ export default function MyTuitionsPage() {
   useEffect(() => {
     if (isPending) return;
 
-    // Wait for the dashboard layout to redirect unauthenticated visitors.
     if (!userId && !userEmail && !userName) return;
 
     const controller = new AbortController();
@@ -206,16 +199,26 @@ export default function MyTuitionsPage() {
       name: userName ?? "",
     };
 
-    fetchMentorTuitions(controller.signal)
+    // Server-side ownership filter + client-side fallback
+    fetchMentorTuitions(
+      { mentorEmail: mentor.email, mentorId: mentor.id },
+      controller.signal
+    )
       .then((data: unknown) => {
         if (controller.signal.aborted) return;
         const list = Array.isArray(data) ? (data as Tuition[]) : [];
+        // Safety fallback: keep only this mentor's own tuitions
         setTuitions(list.filter((tuition) => belongsToMentor(tuition, mentor)));
         setState("success");
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       });
 
@@ -223,6 +226,7 @@ export default function MyTuitionsPage() {
   }, [isPending, userId, userEmail, userName, reloadToken]);
 
   function reload() {
+    setErrorMessage(null);
     setState("loading");
     setReloadToken((token) => token + 1);
   }
@@ -352,9 +356,9 @@ export default function MyTuitionsPage() {
   const deleteBusy = deletingId !== undefined && busyId === deletingId;
   const rows = tuitions.length;
 
+ 
   return (
     <div className="mx-auto w-full max-w-7xl">
-      {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
           My Tuitions
@@ -372,8 +376,7 @@ export default function MyTuitionsPage() {
         </Link>
       </div>
 
-      {/* Table card */}
-      <div className="mt-8 overflow-hidden rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
+      <div className="mt-8 overflow-x-auto rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
         <Table className="min-w-[720px]">
           <TableHeader className="bg-accent/70 dark:bg-accent/40">
             <TableRow className="border-border/50 hover:bg-transparent">
@@ -407,7 +410,7 @@ export default function MyTuitionsPage() {
                       Couldn&apos;t load your tuitions
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {`${API_URL}/mentor-tuition-post`}.
+                      {errorMessage || "Something went wrong. Please try again."}
                     </p>
                     <Button
                       variant="outline"
@@ -425,16 +428,15 @@ export default function MyTuitionsPage() {
 
             {state === "success" && rows === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={5} className="h-60 text-center">
-                  <div className="flex flex-col items-center gap-2">
-                    <BookOpen className="size-7 text-muted-foreground/60" />
-                    <p className="text-sm font-medium text-foreground">
-                      No tuitions yet
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Post your first tuition to start receiving applicants.
-                    </p>
-                  </div>
+                <TableCell colSpan={5} className="px-4 py-6">
+                  <EmptyState
+                    icon={BookOpen}
+                    title="You haven't posted any tuitions yet"
+                    description="Post your first tuition to start receiving applicants."
+                    actionLabel="Post a Tuition"
+                    href="/dashboard/mentor/post-tuition"
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : null}
@@ -524,7 +526,6 @@ export default function MyTuitionsPage() {
         </Table>
       </div>
 
-      {/* Edit dialog */}
       <Dialog
         open={editing !== null}
         onOpenChange={(open) => {
@@ -583,7 +584,7 @@ export default function MyTuitionsPage() {
               <Button
                 type="submit"
                 disabled={saving}
-                className="bg-indigo-500 text-white hover:bg-indigo-600 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+                className="bg-indigo-50 dark:bg-accent/300 text-white hover:bg-indigo-600 dark:bg-indigo-50 dark:bg-accent/300 dark:hover:bg-indigo-600"
               >
                 {saving ? (
                   <>
@@ -599,7 +600,6 @@ export default function MyTuitionsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirmation */}
       <AlertDialog
         open={deleting !== null}
         onOpenChange={(open) => {

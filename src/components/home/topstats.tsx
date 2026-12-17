@@ -2,93 +2,45 @@
 
 import { useEffect, useState } from "react"
 import { Star } from "lucide-react"
-import { fetchUsers, fetchMentorTuitions, fetchRatings } from "@/lib/action"
+import { fetchPlatformStats } from "@/lib/action"
 import { StatsCard } from "@/components/StatsCard"
+import { Card, CardContent } from "@/components/ui/card"
 
-type User = {
-  _id?: string
-  role?: string
-}
-
-type Tuition = {
-  _id?: string
-  rating?: number
-}
-
-type RatingStatsResponse = {
-  avgRating?: number
-  count?: number
+type PlatformStats = {
+  mentors: number
+  students: number
+  tuitions: number
+  avgRating: number
+  ratingCount: number
 }
 
 export default function TopStats() {
   const [loading, setLoading] = useState(true)
-  const [counts, setCounts] = useState({
+  const [counts, setCounts] = useState<PlatformStats>({
     mentors: 0,
     students: 0,
     tuitions: 0,
-    avgRating: "0.0",
+    avgRating: 0,
     ratingCount: 0,
   })
 
   useEffect(() => {
-    // Load all platform stats in parallel
     async function loadStats() {
       try {
-        const [users, tuitions, ratings] = await Promise.all([
-          fetchUsers(),
-          fetchMentorTuitions(),
-          fetchRatings(),
-        ])
-
-        const ratingStats = (ratings ?? {}) as RatingStatsResponse
-
-        const safeUsers = Array.isArray(users) ? (users as User[]) : []
-        const safeTuitions = Array.isArray(tuitions) ? (tuitions as Tuition[]) : []
-
-        // ১. Mentors ও Students গণনা
-        const mentors = safeUsers.filter((u) => {
-          const role = (u.role ?? "").toLowerCase()
-          return role === "mentor"
-        }).length
-
-        const students = safeUsers.filter(
-          (u) => (u.role ?? "").toLowerCase() === "student"
-        ).length
-
-        // ২. Tuitions গণনা
-        const tuitionsCount = safeTuitions.length
-
-        // ৩. Avg Rating হিসাব (database ratings থেকে)
-        // Primary source: local DB ratings saved via /api/ratings.
-        // Fallback: tuition.rating (external API) if DB has no ratings yet.
-        let avgRatingValue = 0
-        let ratingCount = Number(ratingStats?.count ?? 0)
-
-        if (ratingCount > 0 && typeof ratingStats?.avgRating === "number") {
-          avgRatingValue = Number(ratingStats.avgRating)
-        } else {
-          const rated = safeTuitions.filter((t) => typeof t.rating === "number")
-          if (rated.length > 0) {
-            avgRatingValue =
-              rated.reduce((sum, t) => sum + (t.rating ?? 0), 0) / rated.length
-            ratingCount = rated.length
-          }
-        }
-
+        const data = (await fetchPlatformStats()) as PlatformStats
         setCounts({
-          mentors,
-          students,
-          tuitions: tuitionsCount,
-          avgRating: avgRatingValue > 0 ? avgRatingValue.toFixed(1) : "0.0",
-          ratingCount,
+          mentors: Number(data?.mentors ?? 0),
+          students: Number(data?.students ?? 0),
+          tuitions: Number(data?.tuitions ?? 0),
+          avgRating: Number(data?.avgRating ?? 0),
+          ratingCount: Number(data?.ratingCount ?? 0),
         })
       } catch {
-        // API fail হলে fallback
         setCounts({
           mentors: 0,
           students: 0,
           tuitions: 0,
-          avgRating: "0.0",
+          avgRating: 0,
           ratingCount: 0,
         })
       } finally {
@@ -105,7 +57,7 @@ export default function TopStats() {
     { label: "Tuitions", value: counts.tuitions.toLocaleString() },
     {
       label: "Avg Rating",
-      value: loading ? "..." : `${counts.avgRating}★`,
+      value: loading ? "..." : `${counts.avgRating.toFixed(1)}★`,
       hint:
         !loading && counts.ratingCount > 0
           ? `From ${counts.ratingCount} rating${counts.ratingCount > 1 ? "s" : ""}`
@@ -118,11 +70,30 @@ export default function TopStats() {
   return (
     <section className="w-full bg-indigo-50/30 py-14">
       <div className="mx-auto max-w-6xl px-4">
-        <h2 className="mb-10 text-center text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h2 className="mb-10 text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-foreground sm:text-3xl">
           Platform Stats
         </h2>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="rounded-2xl border border-indigo-100 dark:border-border bg-white dark:bg-card shadow-sm sm:hidden">
+          <CardContent className="grid grid-cols-2 gap-x-4 gap-y-6 px-4 py-6">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col items-center text-center">
+                <p className="text-xs font-medium text-indigo-500">{stat.label}</p>
+                <p className="mt-2 flex items-center gap-1.5 text-2xl font-extrabold text-indigo-600">
+                  {stat.label === "Avg Rating" && !loading ? (
+                    <Star className="size-5 fill-amber-400 text-amber-400" />
+                  ) : null}
+                  <span>{stat.value}</span>
+                </p>
+                {"hint" in stat && stat.hint ? (
+                  <p className="mt-1 text-[11px] text-slate-500">{stat.hint}</p>
+                ) : null}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <div className="hidden gap-5 sm:grid sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((stat) => (
             <StatsCard
               key={stat.label}

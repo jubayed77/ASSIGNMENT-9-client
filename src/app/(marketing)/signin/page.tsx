@@ -26,7 +26,6 @@ const SignInForm = () => {
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
 
-  // Where to go after login (set by proxy.ts). Only internal paths allowed.
   const callbackUrl = searchParams.get("callbackUrl");
   const redirectTo =
     callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
@@ -52,7 +51,6 @@ const SignInForm = () => {
         return;
       }
 
-      // Go to the page the user originally wanted (default: dashboard).
       router.push(redirectTo);
       router.refresh();
     } catch {
@@ -139,7 +137,6 @@ const SignInForm = () => {
               </Button>
             </form>
 
-            {/* Google Sign In */}
             <Button
               type="button"
               variant="outline"
@@ -150,7 +147,6 @@ const SignInForm = () => {
               Continue with Google
             </Button>
 
-            {/* Sign Up Link */}
             <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}
               <Link
@@ -163,7 +159,6 @@ const SignInForm = () => {
           </CardContent>
         </Card>
 
-        {/* Theme Toggle */}
         <div className="fixed bottom-4 right-4">
           <Button
             type="button"

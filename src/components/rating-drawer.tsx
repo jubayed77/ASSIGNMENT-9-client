@@ -118,7 +118,6 @@ export function RatingDrawer({
         description: "Thank you for your feedback!",
       });
 
-      // Refresh aggregate (avg/count) for the parent.
       try {
         const agg = (await fetchRatings(tuitionId)) as {
           avgRating?: number;
@@ -129,7 +128,6 @@ export function RatingDrawer({
           count: Number(agg.count ?? 0),
         });
       } catch {
-        // Non-blocking: rating was saved even if aggregate refresh fails.
       }
 
       setOpen(false);
@@ -151,7 +149,7 @@ export function RatingDrawer({
         variant="outline"
         disabled={disabled}
         onClick={() => setOpen(true)}
-        className="h-10 rounded-full border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+        className="h-10 rounded-full border-indigo-200 text-indigo-700 hover:bg-indigo-50 dark:bg-accent/30"
       >
         <Star data-icon="inline-start" className="fill-amber-400 text-amber-400" />
         Rate Tuition
@@ -160,7 +158,7 @@ export function RatingDrawer({
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle className="text-slate-900">Rate this tuition</SheetTitle>
+          <SheetTitle className="text-slate-900 dark:text-foreground">Rate this tuition</SheetTitle>
           <SheetDescription>
             {tuitionTitle
               ? `Share your experience for "${tuitionTitle}".`
@@ -170,12 +168,12 @@ export function RatingDrawer({
 
         <div className="flex-1 space-y-5 px-4">
           <div className="space-y-2">
-            <Label className="text-slate-700">Your rating</Label>
+            <Label className="text-slate-700 dark:text-slate-200">Your rating</Label>
             <StarPicker value={rating} onChange={setRating} />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="rating-comment" className="text-slate-700">
+            <Label htmlFor="rating-comment" className="text-slate-700 dark:text-slate-200">
               Comment (optional)
             </Label>
             <Textarea
@@ -184,7 +182,7 @@ export function RatingDrawer({
               onChange={(e) => setComment(e.target.value)}
               placeholder="What was your experience? (optional)"
               rows={5}
-              className="border-indigo-100 bg-white"
+              className="border-indigo-100 dark:border-border bg-white dark:bg-card"
               maxLength={500}
             />
             <p className="text-right text-xs text-slate-400">
@@ -192,9 +190,9 @@ export function RatingDrawer({
             </p>
           </div>
 
-          <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-xs text-slate-600">
+          <div className="rounded-xl border border-indigo-100 dark:border-border bg-indigo-50/50 dark:bg-accent/40 p-3 text-xs text-slate-600 dark:text-slate-300">
             <p>
-              <span className="font-medium text-slate-700">Reviewing as: </span>
+              <span className="font-medium text-slate-700 dark:text-slate-200">Reviewing as: </span>
               {reviewerName?.trim() || "Anonymous"}
             </p>
             {reviewerEmail?.trim() ? (

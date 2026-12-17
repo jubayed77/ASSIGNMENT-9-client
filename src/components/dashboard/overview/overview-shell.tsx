@@ -1,14 +1,5 @@
 "use client";
 
-import { AlertCircle, RefreshCw } from "lucide-react";
-
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -19,7 +10,6 @@ type StatCardProps = OverviewStat & {
   loading?: boolean;
 };
 
-/** One white summary card with a purple label + big value. */
 export function StatCard({ label, value, loading = false }: StatCardProps) {
   return (
     <Card
@@ -56,8 +46,6 @@ export function OverviewContent({
   title,
   stats,
   loading,
-  error,
-  onRetry,
 }: OverviewContentProps) {
   return (
     <div className="w-full">
@@ -65,30 +53,7 @@ export function OverviewContent({
         {title}
       </h2>
 
-      {error ? (
-        <Alert
-          variant="destructive"
-          className="mt-5 border-red-200 bg-red-50/80 dark:border-red-500/30 dark:bg-red-500/10"
-        >
-          <AlertCircle />
-          <AlertTitle>Couldn&apos;t load the latest overview data</AlertTitle>
-          <AlertDescription>
-            Make sure the API server is running, then try again.
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRetry}
-              className="rounded-full"
-            >
-              <RefreshCw className="size-3.5" />
-              Retry
-            </Button>
-          </AlertAction>
-        </Alert>
-      ) : null}
+      {/* Error banner intentionally hidden. API errors are logged in use-overview.ts */}
 
       <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (

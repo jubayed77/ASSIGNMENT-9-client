@@ -8,7 +8,6 @@ type StudentOverviewProps = {
   user: OverviewUser;
 };
 
-/** Student dashboard summary — empty until the student has applications. */
 export function StudentOverview({ user }: StudentOverviewProps) {
   const { stats, loading, error, reload } = useStudentOverview(user);
 

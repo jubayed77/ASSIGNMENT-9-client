@@ -1,4 +1,3 @@
-/** Global loading state shown while a route is rendering. */
 export default function Loading() {
   return (
     <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-4">

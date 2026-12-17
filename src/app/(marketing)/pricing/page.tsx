@@ -19,7 +19,7 @@ function PricingFallback() {
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="h-[420px] animate-pulse rounded-2xl border border-border/60 bg-white p-6 shadow-sm"
+              className="h-[420px] animate-pulse rounded-2xl border border-border/60 bg-white dark:bg-card p-6 shadow-sm"
             />
           ))}
         </div>
@@ -28,7 +28,6 @@ function PricingFallback() {
   );
 }
 
-/** Pricing / Pro plans page (shares the marketing navbar + footer via the route group). */
 export default function PricingPage() {
   return (
     <>

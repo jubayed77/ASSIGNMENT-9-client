@@ -1,5 +1,3 @@
-"use client"
-
 import { Card, CardContent } from "@/components/ui/card"
 
 const steps = [
@@ -40,17 +38,14 @@ export default function HowItWorks() {
               className="rounded-2xl border border-indigo-100 bg-white shadow-sm"
             >
               <CardContent className="flex flex-col items-center px-4 py-7 text-center">
-                {/* Number Circle */}
                 <div className="flex size-10 items-center justify-center rounded-full bg-indigo-600 text-sm font-bold text-white">
                   {step.number}
                 </div>
 
-                {/* Title */}
                 <h3 className="mt-4 text-base font-bold text-slate-900">
                   {step.title}
                 </h3>
 
-                {/* Description */}
                 <p className="mt-1.5 text-xs text-indigo-500">
                   {step.description}
                 </p>

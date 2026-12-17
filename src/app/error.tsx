@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Home, RefreshCw } from "lucide-react";
 
-/** Global error boundary — shown when a page throws. */
 export default function ErrorPage({
   error,
   reset,
@@ -13,7 +12,6 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log the error so it can be inspected in dev tools.
     console.error(error);
   }, [error]);
 

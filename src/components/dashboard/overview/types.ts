@@ -1,4 +1,3 @@
-/** API shapes used by the role-based overview pages. */
 
 export type ApiUser = {
   _id?: string;
@@ -37,7 +36,6 @@ export type ApiApplication = {
   createdAt?: string;
 };
 
-/** One row from GET /payments (admin sees all, users see their own). */
 export type ApiPayment = {
   _id?: string;
   amount?: number | string;
@@ -47,7 +45,6 @@ export type ApiPayment = {
   paymentStatus?: string;
 };
 
-/** The signed-in user details the overview components need. */
 export type OverviewUser = {
   id: string;
   name: string;
@@ -55,7 +52,6 @@ export type OverviewUser = {
   premium?: boolean | null;
 };
 
-/** One summary card. */
 export type OverviewStat = {
   label: string;
   value: string;

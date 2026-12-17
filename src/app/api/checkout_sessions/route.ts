@@ -8,7 +8,6 @@ import { APP_URL } from "@/lib/action";
 type CheckoutPlanType = "pro-mentor" | "pro-student";
 
 const STRIPE_PRICE_IDS: Record<CheckoutPlanType, string> = {
-    // Env-first; fallback keeps local/dev working if env vars are missing.
     "pro-mentor": process.env.STRIPE_PRICE_PRO_MENTOR as string,
     "pro-student": process.env.STRIPE_PRICE_PRO_STUDENT as string,
 };
@@ -20,7 +19,6 @@ function isCheckoutPlanType(value: unknown): value is CheckoutPlanType {
 export async function POST(req: Request) {
     const userSession = await getUserSession();
 
-    // ১. লগইন চেক
     if (!userSession?.user) {
         return NextResponse.json(
             { error: "You must be logged in to subscribe." },
@@ -37,7 +35,6 @@ export async function POST(req: Request) {
     const isStudent = userRole === "student";
     const isPro = user.plan === "pro" || user.premium === true;
 
-    // ২. অ্যাডমিন পেমেন্ট করতে পারবে না
     if (userRole === "admin") {
         return NextResponse.json(
             { error: "Admin accounts do not need a subscription." },
@@ -45,7 +42,6 @@ export async function POST(req: Request) {
         );
     }
 
-    // ৩. আগে থেকেই Pro থাকলে ডুপ্লিকেট পেমেন্ট আটকাও
     if (isPro) {
         return NextResponse.json(
             { error: "You are already on the Pro plan." },
@@ -66,7 +62,6 @@ export async function POST(req: Request) {
             );
         }
 
-        // ৪. রোল ম্যাচিং চেক (মেন্টর Pro Mentor কিনবে, স্টুডেন্ট Pro Student)
         if (planType === "pro-mentor" && !isMentor) {
             return NextResponse.json(
                 { error: "Only mentors can purchase the Pro Mentor plan." },
@@ -80,7 +75,6 @@ export async function POST(req: Request) {
             );
         }
 
-        // ৫. প্রাইস আইডি env-এ সেট আছে কি না নিশ্চিত করো
         const priceId = STRIPE_PRICE_IDS[planType];
         if (!priceId) {
             return NextResponse.json(
@@ -114,10 +108,10 @@ export async function POST(req: Request) {
                 userEmail: userSession.user.email,
                 userRole,
             },
-            // Stripe returns the user to /pricing with the params our
-            // PaymentVerify component reads (success / canceled).
-            success_url: `${origin}/pricing?success=true&session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/pricing?canceled=true`,
+            // Stripe success হলে dedicated success page এ যাবে (session_id verify করার জন্য)
+            success_url: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+            // Stripe cancel হলে dedicated cancel page এ যাবে
+            cancel_url: `${origin}/payment/cancel?canceled=true`,
         });
 
         if (!session.url) {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { useTheme } from "@/components/layout/theme-provider";
 import { authClient } from "@/lib/auth-client";
 import { BANNER_CONFIG } from "@/lib/banners";
@@ -51,7 +51,6 @@ type SidebarProps = {
   onSignOut: () => void;
 };
 
-/** Logo + user card + nav + sign out — reused by desktop bar and mobile sheet. */
 function SidebarContent({
   name,
   image,
@@ -68,7 +67,6 @@ function SidebarContent({
 
   return (
     <div className="flex h-full flex-col p-4 pt-5 pb-10">
-      {/* Logo */}
       <Link
         href="/"
         className="flex items-center gap-2 px-1"
@@ -84,7 +82,6 @@ function SidebarContent({
         />
       </Link>
 
-      {/* Signed-in user */}
       <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#f1f0fe] px-3 py-2.5 dark:bg-accent/60">
         <Avatar className="size-11">
           {image ? <AvatarImage src={image} alt={name} /> : null}
@@ -105,7 +102,6 @@ function SidebarContent({
         </div>
       </div>
 
-      {/* Navigation */}
       <nav className="mt-6 flex flex-col gap-1.5">
         {items.map((item) => {
           const active = pathname === item.href;
@@ -127,7 +123,6 @@ function SidebarContent({
         })}
       </nav>
 
-      {/* Sign out */}
       <button
         type="button"
         onClick={onSignOut}
@@ -183,7 +178,6 @@ export default function DashboardLayout({
   const active = items.find((item) => item.href === pathname);
   const allowed = items.some((item) => item.href === pathname);
 
-  // No session → sign in. Wrong role for this page → own role default.
   useEffect(() => {
     if (isPending) return;
     if (!session) {
@@ -211,7 +205,6 @@ export default function DashboardLayout({
   return (
     <>
       <div className="flex min-h-screen bg-[#f6f4fe] dark:bg-background">
-        {/* Desktop sidebar */}
         <aside
           className={cn(
             "sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border/60 bg-card md:block",
@@ -229,7 +222,6 @@ export default function DashboardLayout({
           />
         </aside>
 
-        {/* Mobile sidebar */}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetContent side="left" className="w-60!" showCloseButton={false}>
             <SheetHeader className="sr-only">
@@ -248,24 +240,23 @@ export default function DashboardLayout({
           </SheetContent>
         </Sheet>
 
-        {/* Main column */}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center border-b border-border/60 bg-card px-4">
             <button
               type="button"
-              className="mr-2 text-muted-foreground md:hidden"
+              className="mr-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground md:hidden"
               onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
+              aria-label="Toggle sidebar"
             >
-              <Menu className="size-5" />
+              <LayoutDashboard className="size-5" />
             </button>
             <button
               type="button"
-              className="mr-2 hidden text-muted-foreground md:block"
+              className="mr-2 hidden size-11 items-center justify-center rounded-md text-muted-foreground md:inline-flex"
               onClick={() => setSidebarOpen((open) => !open)}
-              aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+              aria-label="Toggle sidebar"
             >
-              <Menu className="size-5" />
+              <LayoutDashboard className="size-5" />
             </button>
 
             <h1 className="pointer-events-none absolute left-1/2 max-w-[50%] -translate-x-1/2 truncate text-sm font-semibold text-foreground md:text-base">
@@ -291,7 +282,6 @@ export default function DashboardLayout({
           <main className="flex-1 px-4 py-6 md:px-6 md:pt-10 md:pb-8">{children}</main>
         </div>
 
-        {/* Light / Dark toggle */}
         <button
           type="button"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}

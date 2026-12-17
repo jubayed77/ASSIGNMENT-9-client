@@ -9,7 +9,6 @@ type PlanBadgeProps = {
   className?: string;
 };
 
-// Shows "Premium" badge for pro/premium users. Returns null for free users.
 export function PlanBadge({ plan, user, className }: PlanBadgeProps) {
   const resolvedPlan = plan ?? getPlan(user);
 

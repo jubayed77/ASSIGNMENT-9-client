@@ -1,9 +1,8 @@
 export const FREE_STUDENT_BOOKMARK_LIMIT = 2;
-export const FREE_MENTOR_TUITION_LIMIT = 16;
+export const FREE_MENTOR_TUITION_LIMIT = 2;
 
-// Pricing page display limits (Pro plans page copy)
 export const FREE_MENTOR_LIMIT = 2;
-export const FREE_STUDENT_LIMIT = 5;
+export const FREE_STUDENT_LIMIT = 2;
 
 export type PlanUser = {
   role?: string | null;
@@ -11,7 +10,6 @@ export type PlanUser = {
   premium?: boolean | null;
 };
 
-// Treat plan === "pro" as Premium. Also support existing `premium` boolean.
 export function isPremium(user?: PlanUser | null): boolean {
   return user?.plan === "pro" || user?.premium === true;
 }
@@ -29,13 +27,11 @@ export function isMentorRole(role?: string | null): boolean {
   return r === "mentor";
 }
 
-// Student bookmark limit (free = 2, premium = unlimited)
 export function canBookmark(user: PlanUser | null | undefined, currentCount: number): boolean {
   if (isPremium(user)) return true;
   return currentCount < FREE_STUDENT_BOOKMARK_LIMIT;
 }
 
-// Mentor tuition post limit (free = 16, premium = unlimited)
 export function canPostTuition(user: PlanUser | null | undefined, currentCount: number): boolean {
   if (isPremium(user)) return true;
   return currentCount < FREE_MENTOR_TUITION_LIMIT;
@@ -81,7 +77,8 @@ export const planConfig: PlanConfig[] = [
     highlighted: false,
     features: [
       { text: `Mentors: up to ${FREE_MENTOR_LIMIT} tuition posts`, included: true },
-      { text: `Students: up to ${FREE_STUDENT_LIMIT} bookmarks`, included: true },
+      // ✅ FIXED: FREE_STUDENT_LIMIT (5) → FREE_STUDENT_BOOKMARK_LIMIT (2)
+      { text: `Students: up to ${FREE_STUDENT_BOOKMARK_LIMIT} bookmarks`, included: true },
       { text: "Standard listing visibility", included: true },
       { text: "Verified / Premium badge", included: false },
       { text: "Priority listing & search boost", included: false },
@@ -127,11 +124,6 @@ export const planConfig: PlanConfig[] = [
   },
 ];
 
-// ─── Shared plan lookup ──────────────────────────────────────────────
-// Single source of truth for plan names/prices/features. Both the /pricing
-// page (via `planConfig`) and <UpgradePlanModal /> (via `PLANS`) read from
-// here, so a price change only ever happens in one place.
-
 function planByType(type: PlanType): PlanConfig {
   const found = planConfig.find((plan) => plan.type === type);
   if (!found) throw new Error(`Missing plan config for "${type}"`);
@@ -144,18 +136,12 @@ export const PLANS: Record<PlanType, PlanConfig> = {
   "pro-student": planByType("pro-student"),
 };
 
-// ─── Upgrade modal data ──────────────────────────────────────────────
 export type UpgradeRole = "student" | "mentor";
 
-/** Which Pro plan a role upgrades to. */
 export function proPlanTypeForRole(role: UpgradeRole): "pro-mentor" | "pro-student" {
   return role === "mentor" ? "pro-mentor" : "pro-student";
 }
 
-/**
- * Short feature lists shown inside the <UpgradePlanModal /> plan cards.
- * Deliberately trimmed down from `planConfig` so the popup stays scannable.
- */
 export const UPGRADE_MODAL_FEATURES: Record<
   UpgradeRole,
   { free: PlanFeature[]; pro: PlanFeature[] }

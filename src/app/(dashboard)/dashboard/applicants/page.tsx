@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -104,6 +105,7 @@ export default function ApplicantsPage() {
 
   const [applications, setApplications] = useState<Application[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -113,12 +115,10 @@ export default function ApplicantsPage() {
   useEffect(() => {
     if (isPending) return;
 
-    // Wait for the dashboard layout to handle unauthenticated users.
     if (!mentorEmail && !mentorId) return;
 
     const controller = new AbortController();
 
-    // ✅ দুটোই পাঠানো হচ্ছে (mentorEmail এবং mentorId) যাতে কোনো application মিস না হয়
     const params: Record<string, string> = {};
     if (mentorEmail) params.mentorEmail = mentorEmail;
     if (mentorId) params.mentorId = mentorId;
@@ -132,6 +132,11 @@ export default function ApplicantsPage() {
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       });
 
@@ -139,6 +144,7 @@ export default function ApplicantsPage() {
   }, [isPending, mentorEmail, mentorId, reloadToken]);
 
   function reload() {
+    setErrorMessage(null);
     setState("loading");
     setReloadToken((value) => value + 1);
   }
@@ -190,7 +196,7 @@ export default function ApplicantsPage() {
         </Button>
       </div>
 
-      <div className="mt-8 overflow-hidden rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
+      <div className="mt-8 overflow-x-auto rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
         <Table className="min-w-[920px]">
           <TableHeader className="bg-accent/70 dark:bg-accent/40">
             <TableRow className="border-border/50 hover:bg-transparent">
@@ -227,7 +233,7 @@ export default function ApplicantsPage() {
                       Couldn&apos;t load applicants
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running.
+                      {errorMessage || "Something went wrong. Please try again."}
                     </p>
                     <Button
                       variant="outline"
@@ -245,16 +251,13 @@ export default function ApplicantsPage() {
 
             {state === "success" && applications.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={6} className="h-56 text-center">
-                  <div className="flex flex-col items-center gap-2">
-                    <Users className="size-7 text-muted-foreground/60" />
-                    <p className="text-sm font-medium text-foreground">
-                      No applicants yet
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      When students apply to your tuitions, they&apos;ll appear here.
-                    </p>
-                  </div>
+                <TableCell colSpan={6} className="px-4 py-6">
+                  <EmptyState
+                    icon={Users}
+                    title="No applicants yet"
+                    description="When students apply to your tuitions, they'll appear here."
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : null}

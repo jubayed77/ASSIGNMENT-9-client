@@ -1,17 +1,15 @@
+import { authClient } from "./auth-client";
 
-import { authClient } from './auth-client';
+const getTokenFormClient = async (): Promise<string | null> => {
+  if (typeof window === "undefined") return null;
 
-const getTokenFormClient = async () => {
+  try {
     const { data, error } = await authClient.token();
-    const token = data?.token;
-    if(error){
-        console.log(error);
-    }
-    else{
-        console.log(token)
-    }
-    return token;
-
+    if (error || !data?.token) return null;
+    return data.token;
+  } catch {
+    return null;
+  }
 };
 
 export default getTokenFormClient;

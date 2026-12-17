@@ -48,10 +48,10 @@ export default function FaqPage() {
     <main className="mx-auto w-full max-w-4xl px-4 py-12 md:px-6 md:py-16">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-sm font-semibold tracking-wide text-indigo-600">Help & FAQ</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-foreground sm:text-4xl">
           Frequently asked questions
         </h1>
-        <p className="mt-4 text-base leading-7 text-slate-600">
+        <p className="mt-4 text-base leading-7 text-slate-600 dark:text-slate-300">
           Quick answers to common questions about using MentorLagbe.
         </p>
       </div>
@@ -60,15 +60,15 @@ export default function FaqPage() {
         {faqs.map((faq) => (
           <details
             key={faq.question}
-            className="group rounded-2xl border border-border/60 bg-white p-5 shadow-sm"
+            className="group rounded-2xl border border-border/60 bg-white dark:bg-card p-5 shadow-sm"
           >
-            <summary className="cursor-pointer list-none pr-6 text-base font-semibold text-slate-900 marker:content-none">
+            <summary className="cursor-pointer list-none pr-6 text-base font-semibold text-slate-900 dark:text-foreground marker:content-none">
               <span className="flex items-center justify-between gap-4">
                 {faq.question}
                 <span className="shrink-0 text-indigo-500 transition-transform group-open:rotate-45">+</span>
               </span>
             </summary>
-            <p className="mt-3 text-sm leading-7 text-slate-600">{faq.answer}</p>
+            <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">{faq.answer}</p>
           </details>
         ))}
       </div>

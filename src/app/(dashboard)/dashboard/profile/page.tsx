@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 
 function getInitials(name: string) {
+  
   return (
     name
       .trim()
@@ -120,7 +121,6 @@ export default function DashboardProfilePage() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // Signed-out visitors are sent to the sign-in page.
   useEffect(() => {
     if (!isPending && !session) {
       router.replace("/signin")
@@ -190,7 +190,6 @@ export default function DashboardProfilePage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h2 className="text-2xl font-bold text-foreground">Update Profile</h2>
 
-      {/* Profile header */}
       <Card>
         <CardContent className="flex flex-col items-center gap-4 sm:flex-row">
           <Avatar className="size-16">
@@ -221,7 +220,6 @@ export default function DashboardProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Edit name */}
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-3">
           <div className="space-y-1.5">
@@ -303,7 +301,6 @@ export default function DashboardProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Account details */}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Account details</CardTitle>

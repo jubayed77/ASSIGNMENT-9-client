@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, ChevronDown, RefreshCw, Trash2, Users } from "lucide-react";
 
-import { deleteUser, fetchUsers, API_URL } from "@/lib/action";
+import { deleteUser, fetchUsers } from "@/lib/action";
 import { RoleGuard } from "@/components/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -17,7 +18,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-/** Shape of a user document returned by GET /users. */
 type ApiUser = {
   _id?: string;
   id?: string;
@@ -90,6 +90,7 @@ function SkeletonRows() {
 function UsersPageContent() {
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -102,8 +103,13 @@ function UsersPageContent() {
         setUsers(Array.isArray(data) ? (data as ApiUser[]) : []);
         setState("success");
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       });
 
@@ -111,6 +117,7 @@ function UsersPageContent() {
   }, [reloadToken]);
 
   const handleRetry = () => {
+    setErrorMessage(null);
     setState("loading");
     setReloadToken((token) => token + 1);
   };
@@ -136,8 +143,8 @@ function UsersPageContent() {
 
   return (
     <div className="w-full">
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
-        <Table>
+      <div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
+        <Table className="min-w-[640px]">
           <TableCaption className="sr-only">
             MentorLagbe users and their plans
           </TableCaption>
@@ -177,7 +184,7 @@ function UsersPageContent() {
                       Couldn&apos;t load users
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Make sure the API is running at {`${API_URL}/users`}.
+                      {errorMessage || "Something went wrong. Please try again."}
                     </p>
                     <Button
                       variant="outline"
@@ -195,16 +202,13 @@ function UsersPageContent() {
 
             {state === "success" && users.length === 0 ? (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6} className="h-56 text-center">
-                  <div className="flex flex-col items-center gap-2">
-                    <Users className="size-7 text-muted-foreground/60" />
-                    <p className="text-sm font-medium text-foreground">
-                      No users yet
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      New accounts will appear here once they sign up.
-                    </p>
-                  </div>
+                <TableCell colSpan={6} className="px-4 py-6">
+                  <EmptyState
+                    icon={Users}
+                    title="No users found"
+                    description="New accounts will appear here once they sign up."
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : null}
@@ -267,7 +271,6 @@ function UsersPageContent() {
   );
 }
 
-/** Admin-only: manage every user on the platform. */
 export default function UsersPage() {
   return (
     <RoleGuard allowed={["admin"]}>

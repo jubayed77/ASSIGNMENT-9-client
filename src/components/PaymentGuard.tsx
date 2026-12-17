@@ -9,20 +9,10 @@ import { isPremium } from "@/lib/planLimits";
 
 type PaymentGuardProps = {
   children: ReactNode;
-  /** Page must come back from Stripe with a valid session_id. */
   requireSessionId?: boolean;
-  /** Page must come back from Stripe with canceled=true. */
   requireCanceled?: boolean;
 };
 
-/**
- * Guards the /payment pages.
- * - Not logged in      -> /signin
- * - Already Premium    -> toast + /dashboard
- * - Free user without a Stripe param -> /pricing (they must start at /pricing)
- *
- * Must be wrapped in <Suspense> because it uses useSearchParams().
- */
 export function PaymentGuard({
   children,
   requireSessionId = false,
@@ -40,20 +30,17 @@ export function PaymentGuard({
   useEffect(() => {
     if (isPending) return;
 
-    // 1. Must be logged in.
     if (!session) {
       router.replace("/signin");
       return;
     }
 
-    // 2. Premium users never see the payment pages.
     if (premium) {
       toast.info("You are already on the Premium plan.");
       router.replace("/dashboard");
       return;
     }
 
-    // 3. Free users only get in when they come from the Stripe flow.
     if (requireSessionId && !sessionId) {
       toast.error("Invalid payment session.");
       router.replace("/pricing");
@@ -77,7 +64,6 @@ export function PaymentGuard({
     router,
   ]);
 
-  // While loading (or while redirecting) show nothing.
   if (isPending || !session || premium) return null;
 
   const hasValidParam =

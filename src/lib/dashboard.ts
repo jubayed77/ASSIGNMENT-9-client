@@ -13,10 +13,8 @@ import {
   Users,
 } from "lucide-react";
 
-/** The three dashboards. `user` is stored in the DB as `student`. */
 export type Role = "admin" | "student" | "mentor";
 
-/** The DB stores `student` / `mentor` (legacy accounts may still use the old role value). */
 export function normalizeRole(role: unknown): Role {
   if (role === "admin") return "admin";
   if (role === "mentor") return "mentor";
@@ -30,7 +28,6 @@ export type NavItem = {
   roles: Role[];
 };
 
-/** One list, filtered per role — order below is the order each role sees. */
 export const navItems: NavItem[] = [
   {
     href: "/dashboard/overview",
@@ -94,7 +91,6 @@ export const navItems: NavItem[] = [
   },
 ];
 
-/** Link back to the public site home page. Sidebar only — not part of `navItems`. */
 const HOME_NAV_ITEM: NavItem = {
   href: "/",
   label: "Home",
@@ -102,24 +98,20 @@ const HOME_NAV_ITEM: NavItem = {
   roles: ["admin", "student", "mentor"],
 };
 
-/** Nav items the given role is allowed to open. */
 export function navForRole(role: Role): NavItem[] {
   return navItems.filter((item) => item.roles.includes(role));
 }
 
-/** Sidebar menu: "Home" (site) first, then that role's dashboard pages. */
 export function sidebarForRole(role: Role): NavItem[] {
   return [HOME_NAV_ITEM, ...navForRole(role)];
 }
 
-/** Label shown in the UI for each role. */
 export function roleLabel(role: Role): string {
   if (role === "admin") return "Admin";
   if (role === "mentor") return "Mentor";
   return "Student";
 }
 
-/** Every role lands on the overview — it renders that role's own dashboard. */
 export function defaultDashboardPath(): string {
   return "/dashboard/overview";
 }

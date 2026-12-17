@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { fetchMentorTuitions, API_URL } from "@/lib/action";
+import { fetchMentorTuitions } from "@/lib/action";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const PAGE_SIZE = 6;
 
@@ -147,7 +148,7 @@ function TuitionBanner({
 
 function TuitionCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-indigo-100/70 bg-white shadow-lg shadow-indigo-500/10">
+    <div className="overflow-hidden rounded-2xl border border-indigo-100 dark:border-border/70 bg-white shadow-lg shadow-indigo-500/10">
       <Skeleton className="aspect-[2.05/1] w-full rounded-none" />
       <div className="space-y-3 p-4">
         <div className="flex justify-between">
@@ -168,6 +169,7 @@ function TuitionCardSkeleton() {
 export default function BrowseTuitionsPage() {
   const [tuitions, setTuitions] = useState<Tuition[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [draftFilters, setDraftFilters] = useState<Filters>(INITIAL_FILTERS);
@@ -194,8 +196,13 @@ export default function BrowseTuitionsPage() {
         setTuitions(publicList);
         setState("success");
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       });
 
@@ -263,6 +270,7 @@ export default function BrowseTuitionsPage() {
   };
 
   const handleRetry = () => {
+    setErrorMessage(null);
     setState("loading");
     setReloadToken((token) => token + 1);
   };
@@ -294,7 +302,7 @@ export default function BrowseTuitionsPage() {
             }
             placeholder="Search..."
             aria-label="Search tuitions by title or subject"
-            className="h-10 rounded-lg border-border/70 bg-card text-sm shadow-sm"
+            className="min-h-11 rounded-lg border-border/70 bg-card text-sm shadow-sm"
           />
 
           <Select
@@ -307,7 +315,7 @@ export default function BrowseTuitionsPage() {
             }
           >
             <SelectTrigger
-              className="h-10 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
+              className="min-h-11 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
               aria-label="Filter by subject"
             >
               <SelectValue placeholder="Subject" />
@@ -336,7 +344,7 @@ export default function BrowseTuitionsPage() {
             }
           >
             <SelectTrigger
-              className="h-10 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
+              className="min-h-11 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
               aria-label="Filter by class"
             >
               <SelectValue placeholder="Class" />
@@ -361,7 +369,7 @@ export default function BrowseTuitionsPage() {
             }
           >
             <SelectTrigger
-              className="h-10 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
+              className="min-h-11 w-full rounded-lg border-border/70 bg-card text-sm shadow-sm"
               aria-label="Filter by mode"
             >
               <SelectValue placeholder="Mode" />
@@ -378,7 +386,7 @@ export default function BrowseTuitionsPage() {
 
           <Button
             type="submit"
-            className="h-10 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-6 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
+            className="min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-6 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
           >
             Search
           </Button>
@@ -399,7 +407,7 @@ export default function BrowseTuitionsPage() {
               Couldn&apos;t load tuitions
             </p>
             <p className="text-xs text-muted-foreground">
-              Make sure the API is running at {API_URL}.
+              {errorMessage || "Something went wrong. Please try again."}
             </p>
             <Button
               variant="outline"
@@ -414,26 +422,17 @@ export default function BrowseTuitionsPage() {
         ) : null}
 
         {state === "success" && visibleTuitions.length === 0 ? (
-          <div className="mt-7 flex flex-col items-center gap-2 rounded-xl bg-card px-6 py-16 text-center ring-1 ring-foreground/10">
-            <p className="text-sm font-semibold text-foreground">
-              No tuitions found
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {hasFilters
+          <EmptyState
+            className="mt-7"
+            title="No tuitions found"
+            description={
+              hasFilters
                 ? "Try a different search or clear the filters."
-                : "Approved tuitions will appear here."}
-            </p>
-            {hasFilters ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="mt-2"
-                onClick={clearFilters}
-              >
-                Clear filters
-              </Button>
-            ) : null}
-          </div>
+                : "Approved tuitions will appear here when mentors post them."
+            }
+            actionLabel={hasFilters ? "Clear filters" : undefined}
+            onAction={hasFilters ? clearFilters : undefined}
+          />
         ) : null}
 
         {state === "success" && visibleTuitions.length > 0 ? (
@@ -445,9 +444,8 @@ export default function BrowseTuitionsPage() {
               return (
                 <article
                   key={key}
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-indigo-100/70 bg-gradient-to-b from-white via-white to-indigo-50/70 shadow-lg shadow-indigo-500/10 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/20 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/70"
+                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-indigo-100 dark:border-border/70 bg-gradient-to-b from-white via-white to-indigo-50/70 shadow-lg shadow-indigo-500/10 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/20 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/70"
                 >
-                  {/* Gradient accent bar */}
                   <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400" />
 
                   <div className="relative aspect-[2.05/1] w-full overflow-hidden bg-accent/40">
@@ -469,7 +467,7 @@ export default function BrowseTuitionsPage() {
                       </Badge>
                       <Badge
                         variant="secondary"
-                        className="border-slate-200 bg-white/90 px-2.5 text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
+                        className="border-slate-200 bg-white/90 dark:bg-card/90 px-2.5 text-[10px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
                       >
                         {tuition.mode?.trim() || "—"}
                       </Badge>
@@ -491,7 +489,7 @@ export default function BrowseTuitionsPage() {
                           href={`/tuitions/${tuition._id}`}
                           className={cn(
                             buttonVariants({ size: "sm" }),
-                            "rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-xs font-semibold text-white shadow-md shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
+                            "min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 text-xs font-semibold text-white shadow-md shadow-orange-500/25 hover:from-amber-500 hover:to-orange-600"
                           )}
                         >
                           View Details
@@ -501,7 +499,7 @@ export default function BrowseTuitionsPage() {
                           type="button"
                           size="sm"
                           disabled
-                          className="rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-3 text-xs font-semibold text-white shadow-md shadow-orange-500/25"
+                          className="min-h-11 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 text-xs font-semibold text-white shadow-md shadow-orange-500/25"
                         >
                           View Details
                         </Button>
@@ -522,7 +520,7 @@ export default function BrowseTuitionsPage() {
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  className="rounded-full border-primary/30 bg-card text-primary hover:bg-accent"
+                  className="size-11 rounded-full border-primary/30 bg-card text-primary hover:bg-accent"
                   disabled={currentPage === 1}
                   onClick={() => setPage((current) => Math.max(1, current - 1))}
                   aria-label="Go to previous page"
@@ -543,7 +541,7 @@ export default function BrowseTuitionsPage() {
                       variant={item === currentPage ? "ghost" : "outline"}
                       size="icon-sm"
                       className={cn(
-                        "rounded-full text-xs font-semibold",
+                        "size-11 rounded-full text-xs font-semibold",
                         item === currentPage
                           ? "bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md shadow-orange-500/30 hover:from-amber-500 hover:to-orange-600 hover:text-white"
                           : "border-primary/30 bg-card text-primary hover:bg-accent"
@@ -563,7 +561,7 @@ export default function BrowseTuitionsPage() {
                   type="button"
                   variant="outline"
                   size="icon-sm"
-                  className="rounded-full border-primary/30 bg-card text-primary hover:bg-accent"
+                  className="size-11 rounded-full border-primary/30 bg-card text-primary hover:bg-accent"
                   disabled={currentPage === totalPages}
                   onClick={() =>
                     setPage((current) => Math.min(totalPages, current + 1))

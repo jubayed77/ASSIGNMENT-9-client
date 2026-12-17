@@ -36,8 +36,8 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-12 md:px-6 md:py-16">
       <p className="text-sm font-semibold tracking-wide text-indigo-600">Legal</p>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Privacy Policy</h1>
-      <p className="mt-4 text-sm leading-7 text-slate-600">
+      <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-foreground sm:text-4xl">Privacy Policy</h1>
+      <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-300">
         Last updated: {new Date().getFullYear()}. This page explains how MentorLagbe handles your
         information.
       </p>
@@ -45,8 +45,8 @@ export default function PrivacyPage() {
       <div className="mt-10 space-y-8">
         {sections.map((section) => (
           <section key={section.title}>
-            <h2 className="text-lg font-semibold text-slate-900">{section.title}</h2>
-            <p className="mt-2 text-sm leading-7 text-slate-600">{section.body}</p>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-foreground">{section.title}</h2>
+            <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-300">{section.body}</p>
           </section>
         ))}
       </div>

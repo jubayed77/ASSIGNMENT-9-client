@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 import { useState } from "react"
-import { CalendarDays, Check, LogOut, Menu, ShieldCheck, X } from "lucide-react"
+import { CalendarDays, Check, LogOut, Menu, Moon, ShieldCheck, Sun, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { BANNER_CONFIG } from "@/lib/banners"
@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PlanBadge } from "@/components/PlanBadge"
 import { isPremium } from "@/lib/planLimits"
+import { useTheme } from "@/components/layout/theme-provider"
 import {
   Dialog,
   DialogContent,
@@ -107,7 +108,6 @@ function InfoRow({
   )
 }
 
-/** Profile avatar + name button used as the shadcn Dialog trigger. */
 const ProfileTriggerButton = React.forwardRef<
   HTMLButtonElement,
   { user: NavbarUser; className?: string; onClick?: () => void }
@@ -142,10 +142,6 @@ function UserChipSkeleton() {
   )
 }
 
-/**
- * Profile dialog: opens on profile click (does NOT navigate) and shows all
- * user information inside a shadcn Dialog.
- */
 function ProfileInfoDialog({
   user,
   onTriggerClick,
@@ -257,6 +253,7 @@ export function Navbar() {
   const [activeHash, setActiveHash] = useState("")
   const { data: session, isPending } = authClient.useSession()
   const user = session?.user
+  const { resolvedTheme, setTheme } = useTheme()
 
   React.useEffect(() => {
     const updateHash = () => setActiveHash(window.location.hash || "")
@@ -278,20 +275,17 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex min-w-0 items-center gap-2">
           <Image
             src={BANNER_CONFIG.navbarLogo}
             alt="MentorLagbe logo"
             width={120}
             height={120}
             priority
-            className="h-25 w-auto rounded-lg object-contain"
+            className="h-10 w-auto rounded-lg object-contain sm:h-12"
           />
-          {/* <span className="text-xl font-bold text-foreground">MentorLagbe</span> */}
         </Link>
 
-        {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-5">
           {navLinks.map((link) => {
             const active = isLinkActive(link.href)
@@ -312,53 +306,62 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Auth Buttons / User (Desktop) */}
-        <div className="hidden lg:flex items-center gap-3">
-          {isPending ? (
-            <UserChipSkeleton />
-          ) : user ? (
-            <>
-              <Link
-                href="/dashboard"
-                className={cn(
-                  "inline-flex h-9 items-center justify-center rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
-                )}
-              >
-                Dashboard
-              </Link>
-              <ProfileInfoDialog user={user as NavbarUser} />
-            </>
-          ) : (
-            authLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "inline-flex h-9 items-center justify-center px-4 text-sm font-medium",
-                  link.className
-                )}
-              >
-                {link.label}
-              </Link>
-            ))
-          )}
-        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Toggle theme"
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+            className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Sun className="hidden size-5 dark:block" />
+            <Moon className="size-5 dark:hidden" />
+          </button>
 
-        {/* Mobile Menu Button */}
-        <button
-          className="lg:hidden"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-        >
-          {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
-        </button>
+          <div className="hidden lg:flex items-center gap-3">
+            {isPending ? (
+              <UserChipSkeleton />
+            ) : user ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  className={cn(
+                    "inline-flex h-9 items-center justify-center rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
+                  )}
+                >
+                  Dashboard
+                </Link>
+                <ProfileInfoDialog user={user as NavbarUser} />
+              </>
+            ) : (
+              authLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "inline-flex h-9 items-center justify-center px-4 text-sm font-medium",
+                    link.className
+                  )}
+                >
+                  {link.label}
+                </Link>
+              ))
+            )}
+          </div>
+
+          <button
+            className="inline-flex size-11 items-center justify-center rounded-md lg:hidden"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile Navigation */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-border/40 bg-background">
-          <nav className="flex flex-col gap-4 p-4">
+        <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-border/40 bg-background lg:hidden">
+          <nav className="flex flex-col gap-1 p-4">
             {navLinks.map((link) => {
               const active = isLinkActive(link.href)
               const linkHash = link.href.includes("#") ? `#${link.href.split("#")[1]}` : ""
@@ -367,7 +370,7 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    "text-sm font-medium transition-colors hover:text-foreground",
+                    "inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground",
                     active ? "text-blue-600" : "text-muted-foreground"
                   )}
                   onClick={() => {
@@ -380,7 +383,7 @@ export function Navbar() {
               )
             })}
 
-            <div className="flex flex-col gap-2 pt-4 border-t border-border/40">
+            <div className="flex flex-col gap-2 border-t border-border/40 pt-4">
               {isPending ? (
                 <UserChipSkeleton />
               ) : user ? (
@@ -388,14 +391,16 @@ export function Navbar() {
                   <Link
                     href="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex h-10 w-full items-center justify-center rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
                   >
                     Dashboard
                   </Link>
-                  <ProfileInfoDialog
-                    user={user as NavbarUser}
-                    onTriggerClick={() => setMobileMenuOpen(false)}
-                  />
+                  <div className="min-h-11">
+                    <ProfileInfoDialog
+                      user={user as NavbarUser}
+                      onTriggerClick={() => setMobileMenuOpen(false)}
+                    />
+                  </div>
                 </>
               ) : (
                 authLinks.map((link) => (
@@ -404,7 +409,7 @@ export function Navbar() {
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      "inline-flex h-10 w-full items-center justify-center px-4 text-sm font-medium",
+                      "inline-flex min-h-11 w-full items-center justify-center px-4 text-sm font-medium",
                       link.className
                     )}
                   >

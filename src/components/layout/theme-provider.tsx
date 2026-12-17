@@ -63,25 +63,29 @@ export function ThemeProvider({
   defaultTheme = "light",
   enableSystem = true,
 }: ThemeProviderProps) {
-  // Read the saved theme from localStorage once (no <script> tag — React 19
-  // does not allow <script> in JSX, so we apply the theme via useEffect).
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") return defaultTheme
-    try {
-      return ((localStorage.getItem("theme") as Theme) ?? defaultTheme)
-    } catch {
-      return defaultTheme
-    }
-  })
-
+  const [theme, setThemeState] = useState<Theme>(defaultTheme)
   const [systemTheme, setSystemTheme] = useState<"light" | "dark" | undefined>(
-    () => {
-      if (typeof window === "undefined") return undefined
-      return enableSystem ? getSystemTheme() : undefined
-    }
+    undefined
   )
+  const mounted = React.useRef(false)
 
-  // Resolved theme computed during render (no setState in effects).
+  useEffect(() => {
+    let saved: Theme | null = null
+    try {
+      const v = localStorage.getItem("theme") as Theme | null
+      if (v === "light" || v === "dark" || v === "system") saved = v
+    } catch {}
+    const sys = enableSystem ? getSystemTheme() : undefined
+    const next = saved ?? defaultTheme
+    const resolved =
+      next === "system" && enableSystem ? (sys ?? getSystemTheme()) : next === "system" ? defaultTheme : next
+    applyTheme(resolved, attribute)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage (external system) থেকে initial sync
+    setSystemTheme(sys)
+    if (saved) setThemeState(saved)
+    mounted.current = true
+  }, [attribute, defaultTheme, enableSystem])
+
   const resolvedTheme = useMemo(() => {
     if (theme === "system" && enableSystem) {
       return systemTheme ?? getSystemTheme()
@@ -89,12 +93,11 @@ export function ThemeProvider({
     return theme === "system" ? defaultTheme : theme
   }, [theme, enableSystem, systemTheme, defaultTheme]) as "light" | "dark"
 
-  // Apply resolved theme to the DOM (DOM-only, no setState).
   useEffect(() => {
+    if (!mounted.current) return
     applyTheme(resolvedTheme, attribute)
   }, [resolvedTheme, attribute])
 
-  // Listen to system preference changes.
   const handleSystemChange = useCallback(() => setSystemTheme(getSystemTheme()), [
     setSystemTheme,
   ])

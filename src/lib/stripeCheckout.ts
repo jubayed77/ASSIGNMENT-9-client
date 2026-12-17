@@ -9,13 +9,6 @@ import type { PlanType } from "@/lib/planLimits";
 
 export type CheckoutPlanType = Extract<PlanType, "pro-mentor" | "pro-student">;
 
-/**
- * Shared Stripe checkout handler used by BOTH the /pricing page and the
- * <UpgradePlanModal /> popup, so there is exactly one place to wire the
- * Stripe Checkout flow.
- *
- * Returns `handleStripeCheckout(planType)`.
- */
 export function useStripeCheckout() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -27,7 +20,7 @@ export function useStripeCheckout() {
     }
 
     try {
-      const data = await createCheckoutSession(planType);
+      const data = (await createCheckoutSession({ planType })) as { url?: string };
 
       if (!data.url) {
         throw new Error("Checkout URL missing from server response.");

@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client";
 import { getMyPayments, getAllPayments } from "@/lib/action";
 import { normalizeRole } from "@/lib/dashboard";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -20,7 +21,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-// ─── Types ──────────────────────────────────────────────────────────
 
 type Payment = {
   _id?: string;
@@ -39,14 +39,12 @@ type Payment = {
   transactionId?: string;
   paidAt?: string;
   payment_date?: string;
-  // Optional name field if backend provides it
   userName?: string;
   customer_name?: string;
 };
 
 type LoadState = "loading" | "success" | "error";
 
-// ─── Helpers ────────────────────────────────────────────────────────
 
 function formatAmount(amount?: number, currency?: string) {
   if (amount === undefined || amount === null || Number.isNaN(Number(amount)))
@@ -84,7 +82,6 @@ function roleLabel(role?: string) {
   return role || "—";
 }
 
-// ─── Page ───────────────────────────────────────────────────────────
 
 export default function TransactionsPage() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -93,9 +90,9 @@ export default function TransactionsPage() {
 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
-  // ── Fetch payments based on role ──
   useEffect(() => {
     if (sessionPending) return;
     if (!user?.email) return;
@@ -118,6 +115,11 @@ export default function TransactionsPage() {
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       }
     }
@@ -126,12 +128,10 @@ export default function TransactionsPage() {
     return () => controller.abort();
   }, [user?.email, role, sessionPending, reloadToken]);
 
-  // ── Loading ──
   if (sessionPending || state === "loading") {
     return <TransactionsSkeleton />;
   }
 
-  // ── Error ──
   if (state === "error") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border/50 bg-card/60 py-20 text-center shadow-sm">
@@ -140,7 +140,7 @@ export default function TransactionsPage() {
           Couldn&apos;t load transactions
         </p>
         <p className="text-sm text-muted-foreground">
-          Make sure the API is running.
+          {errorMessage || "Something went wrong. Please try again."}
         </p>
         <Button
           variant="outline"
@@ -157,15 +157,13 @@ export default function TransactionsPage() {
 
   return (
     <div className="w-full">
-      {/* Header */}
       <div className="mb-6 flex items-center justify-center">
         <h2 className="text-xl font-bold tracking-tight text-foreground">
           Transactions
         </h2>
       </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-border/50 bg-card shadow-sm">
         <Table className="min-w-[720px]">
           <TableHeader className="bg-accent/70 dark:bg-accent/40">
             <TableRow className="border-border/50 hover:bg-transparent">
@@ -196,16 +194,13 @@ export default function TransactionsPage() {
           <TableBody>
             {payments.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={7} className="h-56 text-center">
-                  <div className="flex flex-col items-center gap-2">
-                    <CreditCard className="size-8 text-muted-foreground/50" />
-                    <p className="text-sm font-medium text-foreground">
-                      No transactions yet
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      When a transaction happens, it will show up here.
-                    </p>
-                  </div>
+                <TableCell colSpan={7} className="px-4 py-6">
+                  <EmptyState
+                    icon={CreditCard}
+                    title="No transactions found"
+                    description="When a transaction happens, it will show up here."
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : (
@@ -220,37 +215,30 @@ export default function TransactionsPage() {
                     key={p._id ?? txnId ?? index}
                     className="border-border/40 hover:bg-accent/30"
                   >
-                    {/* User */}
                     <TableCell className="px-5 py-3.5 text-sm font-medium text-foreground">
                       {name}
                     </TableCell>
 
-                    {/* Email */}
                     <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
                       {email}
                     </TableCell>
 
-                    {/* Role */}
                     <TableCell className="px-5 py-3.5 text-sm text-foreground">
                       {roleLabel(p.userRole)}
                     </TableCell>
 
-                    {/* Plan */}
                     <TableCell className="px-5 py-3.5 text-sm text-foreground">
                       {planLabel(p.planName)}
                     </TableCell>
 
-                    {/* Amount */}
                     <TableCell className="px-5 py-3.5 text-sm font-semibold text-foreground">
                       {formatAmount(p.amount, p.currency)}
                     </TableCell>
 
-                    {/* Transaction ID */}
                     <TableCell className="px-5 py-3.5 text-sm font-mono text-muted-foreground">
                       {txnId}
                     </TableCell>
 
-                    {/* Date */}
                     <TableCell className="px-5 py-3.5 text-sm text-muted-foreground">
                       {formatDate(dateVal)}
                     </TableCell>
@@ -265,7 +253,6 @@ export default function TransactionsPage() {
   );
 }
 
-// ─── Skeleton ───────────────────────────────────────────────────────
 
 function TransactionsSkeleton() {
   return (

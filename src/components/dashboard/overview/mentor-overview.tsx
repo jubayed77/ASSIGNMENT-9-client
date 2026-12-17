@@ -8,7 +8,6 @@ type MentorOverviewProps = {
   user: OverviewUser;
 };
 
-/** Mentor dashboard summary — only the signed-in mentor's posts/applications. */
 export function MentorOverview({ user }: MentorOverviewProps) {
   const { stats, loading, error, reload } = useMentorOverview(user);
 

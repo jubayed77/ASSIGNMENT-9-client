@@ -1,222 +1,267 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// Base URL for Express backend
+import getTokenFormClient from "./getTokenFormClient";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-// App URL for Stripe redirects
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 export const API_URL = BASE_URL;
 
+type JsonBody = Record<string, unknown>;
 
-// jwt 
+let tokenCache: string | null = null;
+let tokenPromise: Promise<string | null> | null = null;
 
-// const jwtToket = await auth.api.getToken
+async function getToken() {
+  if (typeof window === "undefined") return null;
 
+  if (tokenCache) return tokenCache;
+  if (!tokenPromise) {
+    tokenPromise = getTokenFormClient().then((t) => {
+      tokenCache = t;
+      tokenPromise = null;
+      return t;
+    });
+  }
+  return tokenPromise;
+}
 
+async function authHeader(extra: Record<string, string> = {}) {
+  const token = await getToken();
+  return token ? { ...extra, authorization: `Bearer ${token}` } : extra;
+}
 
+export function clearTokenCache() {
+  tokenCache = null;
+  tokenPromise = null;
+}
 
-
-
-
-
-
-
-// ─── Users ─────────────────────────────
-
-export async function fetchUsers() {
-  const res = await fetch(`${BASE_URL}/users`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch users");
+// API helpers
+async function apiGet(url: string, signal?: AbortSignal) {
+  const res = await fetch(url, {
+    cache: "no-store",
+    signal,
+    headers: await authHeader(),
+  });
+  if (!res.ok) throw new Error(await getErrorMessage(res, "Failed to load data"));
   return res.json();
 }
 
-export async function updateUser(id: string, updates: any) {
-  const res = await fetch(`${BASE_URL}/users/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(updates),
+async function apiPost(url: string, data: JsonBody) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: await authHeader({ "Content-Type": "application/json" }),
+    body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error("Failed to update user");
+  if (!res.ok) throw new Error(await getErrorMessage(res, "Failed to save data"));
   return res.json();
+}
+
+async function apiPut(url: string, data: JsonBody) {
+  const res = await fetch(url, {
+    method: "PUT",
+    headers: await authHeader({ "Content-Type": "application/json" }),
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await getErrorMessage(res, "Failed to update data"));
+  return res.json();
+}
+
+async function apiDelete(url: string, data?: JsonBody) {
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: await authHeader(data ? { "Content-Type": "application/json" } : {}),
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  if (!res.ok) throw new Error(await getErrorMessage(res, "Failed to delete data"));
+  return res.json().catch(() => ({ success: true }));
+}
+
+async function getErrorMessage(res: Response, fallback: string) {
+  try {
+    const data = await res.json();
+    return data?.message || data?.msg || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Users
+export async function fetchUsers(signal?: AbortSignal) {
+  return apiGet(`${BASE_URL}/users`, signal);
+}
+
+export async function updateUser(id: string, updates: JsonBody) {
+  return apiPut(`${BASE_URL}/users/${id}`, updates);
 }
 
 export async function deleteUser(id: string) {
-  const res = await fetch(`${BASE_URL}/users/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete user");
-  return res.json();
+  return apiDelete(`${BASE_URL}/users/${id}`);
 }
 
-// ─── Mentor Tuitions ───────────────────
+// Mentor tuitions
+// Optional filters: mentorEmail/mentorId/approvalStatus/isActive
+// Backward compatible: fetchMentorTuitions(signal?) still works.
+export async function fetchMentorTuitions(
+  paramsOrSignal?: Record<string, string | boolean | undefined> | AbortSignal,
+  signal?: AbortSignal
+) {
+  const isSignal =
+    typeof AbortSignal !== "undefined" && paramsOrSignal instanceof AbortSignal;
 
-export async function fetchMentorTuitions() {
-  const res = await fetch(`${BASE_URL}/mentor-tuition-post`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch tuitions");
-  return res.json();
+  const params = isSignal ? undefined : (paramsOrSignal as Record<string, string | boolean | undefined> | undefined);
+  const actualSignal = isSignal ? (paramsOrSignal as AbortSignal) : signal;
+
+  const clean: Record<string, string> = {};
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === "") continue;
+      clean[key] = String(value);
+    }
+  }
+  const query = Object.keys(clean).length
+    ? `?${new URLSearchParams(clean).toString()}`
+    : "";
+  return apiGet(`${BASE_URL}/mentor-tuition-post${query}`, actualSignal);
 }
 
-export async function fetchMentorTuitionById(id: string) {
-  const res = await fetch(`${BASE_URL}/mentor-tuition-post/${id}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch tuition");
-  return res.json();
+export async function fetchMentorTuitionById(id: string, signal?: AbortSignal) {
+  return apiGet(`${BASE_URL}/mentor-tuition-post/${id}`, signal);
 }
 
-export async function createMentorTuition(data: any) {
-  const res = await fetch(`${BASE_URL}/mentor-tuition-post`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json();
-  if (!res.ok) throw new Error(result?.message || "Failed to create tuition");
-  return result;
+export async function createMentorTuition(data: JsonBody) {
+  return apiPost(`${BASE_URL}/mentor-tuition-post`, data);
 }
 
-export async function updateMentorTuition(id: string, updates: any) {
-  const res = await fetch(`${BASE_URL}/mentor-tuition-post/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(updates),
-  });
-  if (!res.ok) throw new Error("Failed to update tuition");
-  return res.json();
+export async function updateMentorTuition(id: string, updates: JsonBody) {
+  return apiPut(`${BASE_URL}/mentor-tuition-post/${id}`, updates);
 }
 
 export async function deleteMentorTuition(id: string) {
-  const res = await fetch(`${BASE_URL}/mentor-tuition-post/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete tuition");
-  return res.json();
+  return apiDelete(`${BASE_URL}/mentor-tuition-post/${id}`);
 }
 
-// ─── Applications ──────────────────────
-
-export async function fetchApplications(params?: Record<string, string>) {
+// Applications
+export async function fetchApplications(
+  params?: Record<string, string>,
+  signal?: AbortSignal
+) {
   const query = params ? `?${new URLSearchParams(params).toString()}` : "";
-  const res = await fetch(`${BASE_URL}/tuition-apply${query}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch applications");
-  return res.json();
+  return apiGet(`${BASE_URL}/tuition-apply${query}`, signal);
 }
 
-export async function createApplication(data: any) {
-  const res = await fetch(`${BASE_URL}/tuition-apply`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to submit application");
-  return res.json();
+export async function createApplication(data: JsonBody) {
+  return apiPost(`${BASE_URL}/tuition-apply`, data);
 }
 
 export async function updateApplicationStatus(id: string, status: string) {
-  const res = await fetch(`${BASE_URL}/tuition-apply/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
-  });
-  if (!res.ok) throw new Error("Failed to update application");
-  return res.json();
+  return apiPut(`${BASE_URL}/tuition-apply/${id}`, { status });
 }
 
 export async function deleteApplication(id: string) {
-  const res = await fetch(`${BASE_URL}/tuition-apply/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete application");
-  return res.json();
+  return apiDelete(`${BASE_URL}/tuition-apply/${id}`);
 }
 
-// ─── Bookmarks ─────────────────────────
+// Bookmarks
+export type BookmarkTuition = {
+  _id?: string;
+  id?: string;
+  title?: string;
+  subject?: string;
+  classLevel?: string;
+  mode?: string;
+  tuitionType?: string;
+  location?: string;
+  monthlyFee?: number | null;
+  mentorName?: string;
+  mentorEmail?: string;
+  bannerImage?: string;
+  description?: string;
+  createdAt?: string;
+};
 
-export async function getBookmarks(studentEmail?: string) {
+export type BookmarkList = {
+  plan: string;
+  limit: number | null;
+  used: number;
+  isPremium: boolean;
+  tuitions: BookmarkTuition[];
+};
+
+export async function getBookmarks(studentEmail?: string): Promise<BookmarkList> {
+  // Server forces studentEmail from token for non-admins; param kept for compat.
   const query = studentEmail
     ? `?studentEmail=${encodeURIComponent(studentEmail)}`
     : "";
-  const res = await fetch(`${BASE_URL}/bookmarks${query}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch bookmarks");
-  const data = await res.json();
+  const data = await apiGet(`${BASE_URL}/bookmarks${query}`);
 
-  // backend returns { success, plan, limit, used, isPremium, tuitions }
   return {
-    plan: data.plan,
-    limit: data.limit,
-    used: data.used,
-    isPremium: data.isPremium,
-    tuitions: data.tuitions ?? [],
+    plan: typeof data?.plan === "string" ? data.plan : "free",
+    limit: typeof data?.limit === "number" ? data.limit : null,
+    used: typeof data?.used === "number" ? data.used : 0,
+    isPremium: data?.isPremium === true,
+    tuitions: Array.isArray(data?.tuitions) ? data.tuitions : [],
   };
 }
 
-export async function addBookmark(data: { studentEmail: string; tuitionId: string }) {
-  const res = await fetch(`${BASE_URL}/bookmarks`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json();
-  if (!res.ok) throw new Error(result?.message || "Failed to add bookmark");
-  return result;
+export async function addBookmark(
+  dataOrEmail: { studentEmail: string; tuitionId: string } | string,
+  tuitionIdArg?: string
+) {
+  const payload =
+    typeof dataOrEmail === "string"
+      ? { studentEmail: dataOrEmail, tuitionId: tuitionIdArg ?? "" }
+      : dataOrEmail;
+
+  return apiPost(`${BASE_URL}/bookmarks`, payload);
 }
 
 export async function removeBookmark(studentEmail: string, tuitionId: string) {
-  const res = await fetch(
-    `${BASE_URL}/bookmarks?studentEmail=${encodeURIComponent(studentEmail)}&tuitionId=${encodeURIComponent(tuitionId)}`,
-    { method: "DELETE" }
-  );
-  if (!res.ok) throw new Error("Failed to remove bookmark");
-  return res.json();
+  const url = `${BASE_URL}/bookmarks?studentEmail=${encodeURIComponent(
+    studentEmail
+  )}&tuitionId=${encodeURIComponent(tuitionId)}`;
+  return apiDelete(url, { studentEmail, tuitionId });
 }
 
-// ─── Payments ──────────────────────────
-
-export async function getMyPayments(email: string) {
-  const res = await fetch(`${BASE_URL}/payments/my?email=${encodeURIComponent(email)}`, {
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Failed to fetch payments");
-  const data = await res.json();
+// Payments
+export async function getMyPayments(email?: string, signal?: AbortSignal) {
+  // Server forces email from token for non-admins; email param kept for compat.
+  const query = email ? `?email=${encodeURIComponent(email)}` : "";
+  const data = await apiGet(`${BASE_URL}/payments/my${query}`, signal);
   return data.payments ?? [];
 }
 
-export async function getAllPayments() {
-  const res = await fetch(`${BASE_URL}/payments`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch payments");
-  const data = await res.json();
+export async function getAllPayments(signal?: AbortSignal) {
+  const data = await apiGet(`${BASE_URL}/payments`, signal);
   return data.payments ?? [];
 }
 
 export async function verifyCheckoutSession(sessionId: string) {
-  const res = await fetch(`${BASE_URL}/payments/checkout-verify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sessionId }),
-  });
-  if (!res.ok) throw new Error("Failed to verify payment");
-  return res.json();
+  return apiPost(`${BASE_URL}/payments/checkout-verify`, { sessionId });
 }
 
-// ─── Ratings (Next.js internal API) ────
+// Tuition details
+export async function fetchTuitionDetails(id: string, signal?: AbortSignal) {
+  return fetch(`${BASE_URL}/mentor-tuition-post/${id}`, {
+    cache: "no-store",
+    signal,
+    headers: await authHeader(),
+  });
+}
 
-export async function fetchRatings(tuitionId?: string) {
+// Ratings
+export async function fetchRatings(tuitionId?: string, signal?: AbortSignal) {
   const query = tuitionId ? `?tuitionId=${encodeURIComponent(tuitionId)}` : "";
-  const res = await fetch(`/api/ratings${query}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch ratings");
-  return res.json();
+  return apiGet(`${BASE_URL}/ratings${query}`, signal);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function submitRating(data: any) {
-  const res = await fetch("/api/ratings", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw new Error("Failed to submit rating");
-  return res.json();
+export async function submitRating(data: JsonBody) {
+  return apiPost(`${BASE_URL}/ratings`, data);
 }
 
-// ─── Stripe Checkout (Next.js internal API) ──
+export async function fetchPlatformStats(signal?: AbortSignal) {
+  return apiGet(`${BASE_URL}/stats`, signal);
+}
 
-export async function createCheckoutSession(planType: string) {
-  const res = await fetch("/api/checkout_sessions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ planType }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || "Failed to create checkout session");
-  return data; // { url }
+// Stripe checkout
+export async function createCheckoutSession(data: JsonBody) {
+  return apiPost("/api/checkout_sessions", data);
 }

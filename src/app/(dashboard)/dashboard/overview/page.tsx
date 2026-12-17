@@ -1,5 +1,3 @@
-"use client";
-
 import {
   AdminOverview,
   MentorOverview,
@@ -7,15 +5,13 @@ import {
   StudentOverview,
   type OverviewUser,
 } from "@/components/dashboard/overview";
-import { authClient } from "@/lib/auth-client";
+import { getUserSession } from "@/lib/server";
 import { normalizeRole } from "@/lib/dashboard";
 
-export default function OverviewPage() {
-  const { data: session, isPending } = authClient.useSession();
+export default async function OverviewPage() {
+  const session = await getUserSession();
 
-  // The dashboard layout handles redirecting signed-out visitors; show the
-  // skeleton until the session is ready so no wrong-role view flashes.
-  if (isPending || !session?.user) {
+  if (!session?.user) {
     return <OverviewSkeleton />;
   }
 

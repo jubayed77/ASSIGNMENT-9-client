@@ -6,6 +6,8 @@ import { toast } from "sonner";
 
 import { fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -15,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-// ─── Type ─────────────────────────────────────────────────
 type Tuition = {
   _id: string;
   title: string;
@@ -25,14 +26,12 @@ type Tuition = {
   createdAt?: string;
 };
 
-// Pending posts always come first, then approved, then rejected
 const STATUS_ORDER: Record<Tuition["approvalStatus"], number> = {
   pending: 0,
   approved: 1,
   rejected: 2,
 };
 
-// Newest first inside each status group
 function sortTuitions(list: Tuition[]) {
   return [...list].sort((a, b) => {
     const byStatus = STATUS_ORDER[a.approvalStatus] - STATUS_ORDER[b.approvalStatus];
@@ -41,17 +40,14 @@ function sortTuitions(list: Tuition[]) {
   });
 }
 
-// 4000 -> ৳4,000
 function formatFee(fee?: number) {
   return `৳${Number(fee ?? 0).toLocaleString("en-US")}`;
 }
 
-// ─── Page ─────────────────────────────────────────────────
 function TuitionsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Read ?status=... from the URL (default = show all)
   const statusParam = searchParams.get("status");
   const activeStatus: "all" | "pending" | "approved" | "rejected" =
     statusParam === "pending" ||
@@ -62,10 +58,10 @@ function TuitionsContent() {
 
   const [tuitions, setTuitions] = useState<Tuition[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0); // change this to refetch
 
-  // Load all tuition posts (runs on mount, after every update, and on auto-refresh)
   useEffect(() => {
     let cancelled = false;
 
@@ -74,10 +70,16 @@ function TuitionsContent() {
         const data = (await fetchMentorTuitions()) as Tuition[];
         if (!cancelled) {
           setTuitions(sortTuitions(data));
+          setErrorMessage(null);
           setLoading(false);
         }
-      } catch {
+      } catch (error) {
         if (!cancelled) {
+          const message =
+            error instanceof Error && error.message
+              ? error.message
+              : "Something went wrong. Please try again.";
+          setErrorMessage(message);
           toast.error("Failed to load tuitions");
           setLoading(false);
         }
@@ -86,7 +88,6 @@ function TuitionsContent() {
 
     fetchTuitions();
 
-    // Auto-refresh so a newly posted tuition shows up for the admin right away
     const intervalId = setInterval(fetchTuitions, 10000);
 
     return () => {
@@ -95,7 +96,6 @@ function TuitionsContent() {
     };
   }, [refreshKey]);
 
-  // Approve / Reject a tuition
   async function updateStatus(
     id: string,
     approvalStatus: "approved" | "rejected"
@@ -116,20 +116,16 @@ function TuitionsContent() {
     }
   }
 
-  // Total counters (always from ALL tuitions, not the filtered list)
   const pendingCount = tuitions.filter((t) => t.approvalStatus === "pending").length;
   const approvedCount = tuitions.filter((t) => t.approvalStatus === "approved").length;
   const rejectedCount = tuitions.filter((t) => t.approvalStatus === "rejected").length;
 
-  // Filter table by active status
   const filteredTuitions =
     activeStatus === "all"
       ? tuitions
       : tuitions.filter((t) => t.approvalStatus === activeStatus);
 
-  // Click a counter to filter (only when count > 0)
   function handleCounterClick(status: "pending" | "approved" | "rejected") {
-    // clicking the active one goes back to default (all)
     if (activeStatus === status) {
       router.push("/dashboard/tuitions");
       return;
@@ -137,7 +133,6 @@ function TuitionsContent() {
     router.push(`/dashboard/tuitions?status=${status}`);
   }
 
-  // Which action buttons to show for a row
   function renderActions(tuition: Tuition) {
     const busy = actionId === tuition._id;
 
@@ -158,28 +153,24 @@ function TuitionsContent() {
         variant="outline"
         disabled={busy}
         onClick={() => updateStatus(tuition._id, "rejected")}
-        className="h-8 rounded-full border border-indigo-400 bg-transparent px-4 text-xs font-semibold text-indigo-500 hover:bg-indigo-50 hover:text-indigo-600 dark:border-indigo-400 dark:bg-transparent dark:text-indigo-400 dark:hover:bg-indigo-50/10"
+        className="h-8 rounded-full border border-indigo-400 bg-transparent px-4 text-xs font-semibold text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 hover:text-indigo-600 dark:border-indigo-400 dark:bg-transparent dark:text-indigo-400"
       >
         {busy ? "..." : "Reject"}
       </Button>
     );
 
-    // Pending view: Approve + Reject
     if (activeStatus === "pending") {
       return <div className="flex gap-2">{approveBtn}{rejectBtn}</div>;
     }
 
-    // Approved view: Reject button (can reject again)
     if (activeStatus === "approved") {
       return <div className="flex gap-2">{rejectBtn}</div>;
     }
 
-    // Rejected view: Approve button (can approve again)
     if (activeStatus === "rejected") {
       return <div className="flex gap-2">{approveBtn}</div>;
     }
 
-    // Default (all) view: pending rows show both, others show "—"
     if (tuition.approvalStatus === "pending") {
       return <div className="flex gap-2">{approveBtn}{rejectBtn}</div>;
     }
@@ -187,7 +178,6 @@ function TuitionsContent() {
     return <span className="text-slate-400">—</span>;
   }
 
-  // Counter config for the top filter row
   const counters: {
     label: string;
     count: number;
@@ -197,16 +187,15 @@ function TuitionsContent() {
     { label: "Approved", count: approvedCount, status: "approved" },
     { label: "Rejected", count: rejectedCount, status: "rejected" },
   ];
+  
 
   return (
-    <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 p-6">
-      {/* Status counters (clickable filters) */}
-      <div className="mb-4 flex flex-row items-center gap-4">
+    <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 dark:bg-background p-4 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3 sm:gap-4">
         {counters.map((counter) => {
           const isActive = activeStatus === counter.status;
           const isClickable = counter.count > 0;
 
-          // Not clickable when count is 0
           if (!isClickable) {
             return (
               <span
@@ -235,24 +224,22 @@ function TuitionsContent() {
           );
         })}
 
-        {/* Small hint when a filter is active */}
         {activeStatus !== "all" && (
           <Button
             type="button"
             variant="ghost"
             onClick={() => router.push("/dashboard/tuitions")}
-            className="ml-auto h-auto rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="ml-auto h-auto rounded-full px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-200"
           >
             Show all
           </Button>
         )}
       </div>
 
-      {/* Table card */}
-      <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
-        <Table>
-          <TableHeader className="bg-indigo-50/60">
-            <TableRow className="border-b border-indigo-100 hover:bg-transparent">
+      <div className="overflow-x-auto rounded-2xl border border-indigo-100 dark:border-border bg-white dark:bg-card shadow-sm">
+        <Table className="min-w-[760px]">
+          <TableHeader className="bg-indigo-50/60 dark:bg-accent/40">
+            <TableRow className="border-b border-indigo-100 dark:border-border hover:bg-transparent">
               <TableHead className="h-auto px-4 py-3 text-xs font-bold uppercase text-indigo-500">
                 Title
               </TableHead>
@@ -281,37 +268,53 @@ function TuitionsContent() {
                   Loading...
                 </TableCell>
               </TableRow>
+            ) : errorMessage ? (
+              <TableRow className="border-0 hover:bg-transparent">
+                <TableCell colSpan={5} className="px-4 py-10">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <AlertCircle className="size-7 text-destructive" />
+                    <p className="text-sm font-medium text-foreground">Couldn&apos;t load tuitions</p>
+                    <p className="text-xs text-muted-foreground">{errorMessage}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => { setErrorMessage(null); setLoading(true); setRefreshKey((k) => k + 1); }}
+                    >
+                      <RefreshCw data-icon="inline-start" />
+                      Try again
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : filteredTuitions.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell
-                  colSpan={5}
-                  className="px-4 py-10 text-center text-sm text-slate-500"
-                >
-                  No tuitions found
+                <TableCell colSpan={5} className="px-4 py-6">
+                  <EmptyState
+                    title="No tuitions found"
+                    description="Tuitions posted by mentors will appear here."
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : (
               filteredTuitions.map((tuition) => (
                 <TableRow
                   key={tuition._id}
-                  className="border-t border-indigo-50 hover:bg-indigo-50/30"
+                  className="border-t border-indigo-50 hover:bg-indigo-50/30 dark:bg-background"
                 >
-                  {/* TITLE */}
-                  <TableCell className="px-4 py-4 font-medium text-slate-700">
+                  <TableCell className="px-4 py-4 font-medium text-slate-700 dark:text-slate-200">
                     {tuition.title}
                   </TableCell>
 
-                  {/* TUTOR */}
-                  <TableCell className="px-4 py-4 text-slate-700">
+                  <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-200">
                     {tuition.mentorName || "—"}
                   </TableCell>
 
-                  {/* FEE */}
-                  <TableCell className="px-4 py-4 text-slate-700">
+                  <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-200">
                     {formatFee(tuition.monthlyFee)}
                   </TableCell>
 
-                  {/* STATUS */}
                   <TableCell className="px-4 py-4">
                     {tuition.approvalStatus === "pending" && (
                       <span className="inline-block rounded-full bg-amber-500 px-3 py-1 text-xs font-semibold text-white">
@@ -330,7 +333,6 @@ function TuitionsContent() {
                     )}
                   </TableCell>
 
-                  {/* ACTION */}
                   <TableCell className="px-4 py-4">
                     {renderActions(tuition)}
                   </TableCell>
@@ -345,10 +347,11 @@ function TuitionsContent() {
 }
 
 export default function TuitionsPage() {
+  
   return (
     <Suspense
       fallback={
-        <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 p-6">
+        <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 dark:bg-background p-6">
           <div className="px-4 py-10 text-center text-sm text-slate-500">Loading...</div>
         </div>
       }

@@ -23,15 +23,11 @@ import {
 } from "@/components/ui/dialog";
 
 export type UpgradePlanModalProps = {
-  /** Controlled open state. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Which audience is seeing the popup — picks the matching Pro plan. */
   role: "student" | "mentor";
   currentPlan: "free" | "pro";
-  /** Free-plan limit for this role (2 bookmarks / 16 tuition posts). */
   limit: number;
-  /** How many the user has already used. */
   usedCount: number;
 };
 
@@ -42,7 +38,7 @@ const CTA_DISABLED =
   "mt-4 h-10 w-full rounded-full border border-border bg-background font-medium text-muted-foreground";
 
 const BADGE_CURRENT =
-  "border border-border bg-muted px-2.5 text-slate-600";
+  "border border-border bg-muted px-2.5 text-slate-600 dark:text-slate-300";
 
 const BADGE_RECOMMENDED =
   "bg-gradient-to-r from-amber-400 to-orange-500 px-2.5 text-white shadow-md shadow-orange-500/25";
@@ -58,7 +54,7 @@ function FeatureRow({ feature }: { feature: PlanFeature }) {
       <span
         className={cn(
           "text-sm",
-          feature.included ? "text-slate-700" : "text-slate-400 line-through"
+          feature.included ? "text-slate-700 dark:text-slate-200" : "text-slate-400 line-through"
         )}
       >
         {feature.text}
@@ -67,12 +63,6 @@ function FeatureRow({ feature }: { feature: PlanFeature }) {
   );
 }
 
-/**
- * Quick-upgrade popup shown when a Free Student hits the bookmark limit or a
- * Free Mentor hits the tuition-post limit. Reuses the shared plan data from
- * `lib/planLimits.ts` and the shared Stripe checkout handler from
- * `lib/stripeCheckout.ts` — the same two sources the /pricing page uses.
- */
 export function UpgradePlanModal({
   open,
   onOpenChange,
@@ -93,7 +83,6 @@ export function UpgradePlanModal({
   const proIsCurrent = currentPlan === "pro";
 
   function handleSubscribe() {
-    // Shared handler (same as /pricing) → toast + TODO: Stripe Checkout API call.
     handleStripeCheckout(proPlanType);
     onOpenChange(false);
   }
@@ -144,7 +133,6 @@ export function UpgradePlanModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg">
-        {/* Header */}
         <DialogHeader className="gap-2 bg-gradient-to-r from-amber-50 via-white to-orange-50 px-5 pt-5 pb-4 pr-12 text-left">
           <span
             aria-hidden="true"
@@ -152,22 +140,21 @@ export function UpgradePlanModal({
           >
             <Crown className="size-5" />
           </span>
-          <DialogTitle className="text-lg leading-snug font-bold text-slate-900">
+          <DialogTitle className="text-lg leading-snug font-bold text-slate-900 dark:text-foreground">
             Upgrade to Premium
           </DialogTitle>
-          <DialogDescription className="text-sm text-slate-600">
+          <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">
             You&apos;ve reached the Free plan limit ({usedCount}/{limit}). Upgrade
             to Pro for unlimited access.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Plan cards — 1 col mobile, 2 col desktop, equal heights */}
         <div className="grid grid-cols-1 gap-3 px-5 pb-4 sm:grid-cols-2">
           {cards.map((card) => (
             <Card
               key={card.key}
               className={cn(
-                "h-full flex-col justify-between rounded-2xl border bg-white py-4 shadow-sm",
+                "h-full flex-col justify-between rounded-2xl border bg-white dark:bg-card py-4 shadow-sm",
                 card.highlighted
                   ? "border-amber-300 ring-1 ring-amber-200"
                   : "border-border/60"
@@ -181,12 +168,12 @@ export function UpgradePlanModal({
                 ) : null}
 
                 <div className="flex items-center gap-1.5">
-                  <h3 className="text-base font-bold text-slate-900">{card.name}</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-foreground">{card.name}</h3>
                   {card.icon}
                 </div>
 
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold text-slate-900">
+                  <span className="text-3xl font-extrabold text-slate-900 dark:text-foreground">
                     ${card.price}
                   </span>
                   <span className="text-xs text-muted-foreground">{card.period}</span>
@@ -214,7 +201,6 @@ export function UpgradePlanModal({
           ))}
         </div>
 
-        {/* Footer */}
         <div className="flex flex-col gap-3 border-t border-border/60 bg-muted/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <button
@@ -233,7 +219,7 @@ export function UpgradePlanModal({
             type="button"
             variant="ghost"
             onClick={() => onOpenChange(false)}
-            className="h-9 shrink-0 rounded-full px-4 text-slate-600 hover:text-slate-900"
+            className="h-9 shrink-0 rounded-full px-4 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:text-foreground"
           >
             Maybe Later
           </Button>

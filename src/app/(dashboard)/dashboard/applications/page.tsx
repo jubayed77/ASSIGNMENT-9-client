@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { fetchApplications, deleteApplication } from "@/lib/action";
 import { RoleGuard } from "@/components/RoleGuard";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -30,13 +32,11 @@ type Application = {
 
 type LoadState = "loading" | "success" | "error";
 
-// Format fee like: 3500 -> ৳3,500
 function formatFee(fee?: number | null) {
   if (fee === undefined || fee === null || Number.isNaN(Number(fee))) return "—";
   return `৳${Number(fee).toLocaleString("en-US")}`;
 }
 
-// Format date like: 2026-12-10 -> Dec 10
 function formatAppliedDate(value?: string) {
   if (!value) return "—";
   const date = new Date(value);
@@ -79,18 +79,16 @@ function ApplicationsPageContent() {
 
   const [applications, setApplications] = useState<Application[]>([]);
   const [state, setState] = useState<LoadState>("loading");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // Real auth: use the signed-in student's email/id.
-  // (Fallback demo email is only for local/manual testing when there is no session.)
   const studentEmail = user?.email?.trim() || "";
   const studentId = user?.id?.trim() || "";
 
   useEffect(() => {
     if (isPending) return;
 
-    // No session identity yet (dashboard layout will redirect unauthenticated users).
     if (!studentEmail && !studentId) return;
 
     const controller = new AbortController();
@@ -111,6 +109,11 @@ function ApplicationsPageContent() {
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.";
+        setErrorMessage(message);
         setState("error");
       }
     }
@@ -119,12 +122,10 @@ function ApplicationsPageContent() {
     return () => controller.abort();
   }, [isPending, studentEmail, studentId, refreshKey]);
 
-  // Cancel a pending application
   async function handleCancel(id: string) {
     try {
       setActionId(id);
 
-      // DELETE http://localhost:8000/tuition-apply/:id
       await deleteApplication(id);
 
       toast.success("Application cancelled");
@@ -137,11 +138,11 @@ function ApplicationsPageContent() {
   }
 
   return (
-    <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 p-6">
-      <div className="overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-sm">
-        <Table>
-          <TableHeader className="bg-indigo-50/60">
-            <TableRow className="border-b border-indigo-100 hover:bg-transparent">
+    <div className="mx-auto min-h-[70vh] w-full max-w-6xl rounded-2xl bg-indigo-50/40 dark:bg-background p-4 sm:p-6">
+      <div className="overflow-x-auto rounded-2xl border border-indigo-100 dark:border-border bg-white dark:bg-card shadow-sm">
+        <Table className="min-w-[720px]">
+          <TableHeader className="bg-indigo-50/60 dark:bg-accent/40">
+            <TableRow className="border-b border-indigo-100 dark:border-border hover:bg-transparent">
               <TableHead className="h-auto px-4 py-3 text-xs font-bold uppercase text-indigo-500">
                 Tuition
               </TableHead>
@@ -175,20 +176,33 @@ function ApplicationsPageContent() {
               </TableRow>
             ) : state === "error" ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell
-                  colSpan={6}
-                  className="px-4 py-10 text-center text-sm text-slate-500"
-                >
-                  Could not load applications.
+                <TableCell colSpan={6} className="px-4 py-10">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <AlertCircle className="size-7 text-destructive" />
+                    <p className="text-sm font-medium text-foreground">Couldn&apos;t load applications</p>
+                    <p className="text-xs text-muted-foreground">{errorMessage || "Something went wrong. Please try again."}</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => { setErrorMessage(null); setState("loading"); setRefreshKey((k) => k + 1); }}
+                    >
+                      <RefreshCw data-icon="inline-start" />
+                      Try again
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : applications.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell
-                  colSpan={6}
-                  className="px-4 py-10 text-center text-sm text-slate-500"
-                >
-                  No applications found
+                <TableCell colSpan={6} className="px-4 py-6">
+                  <EmptyState
+                    title="No applications yet"
+                    description="When you apply to a tuition, it will show up here."
+                    actionLabel="Browse Tuitions"
+                    href="/browse-tuitions"
+                    className="border-0 bg-transparent py-8"
+                  />
                 </TableCell>
               </TableRow>
             ) : (
@@ -200,21 +214,21 @@ function ApplicationsPageContent() {
                 return (
                   <TableRow
                     key={id ?? `application-${index}`}
-                    className="border-t border-indigo-50 hover:bg-indigo-50/30"
+                    className="border-t border-indigo-50 hover:bg-indigo-50/30 dark:bg-background"
                   >
-                    <TableCell className="px-4 py-4 font-medium text-slate-700">
+                    <TableCell className="px-4 py-4 font-medium text-slate-700 dark:text-slate-200">
                       {app.tuitionTitle?.trim() || app.title?.trim() || "—"}
                     </TableCell>
 
-                    <TableCell className="px-4 py-4 text-slate-700">
+                    <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-200">
                       {app.mentorName?.trim() || "—"}
                     </TableCell>
 
-                    <TableCell className="px-4 py-4 text-slate-700">
+                    <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-200">
                       {formatFee(app.monthlyFee)}
                     </TableCell>
 
-                    <TableCell className="px-4 py-4 text-slate-700">
+                    <TableCell className="px-4 py-4 text-slate-700 dark:text-slate-200">
                       {formatAppliedDate(app.createdAt)}
                     </TableCell>
 
@@ -229,7 +243,7 @@ function ApplicationsPageContent() {
                           variant="outline"
                           disabled={!id || isCancelling}
                           onClick={() => id && void handleCancel(id)}
-                          className="h-8 rounded-full border border-indigo-500 px-4 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700"
+                          className="h-8 rounded-full border border-indigo-500 px-4 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:bg-accent/30 hover:text-indigo-700"
                         >
                           {isCancelling ? "..." : "Cancel"}
                         </Button>
@@ -248,7 +262,6 @@ function ApplicationsPageContent() {
   );
 }
 
-/** Student-only: list of tuitions this student applied to. */
 export default function ApplicationsPage() {
   return (
     <RoleGuard allowed={["student"]}>

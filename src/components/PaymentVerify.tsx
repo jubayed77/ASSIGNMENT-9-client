@@ -12,14 +12,6 @@ type VerifyResponse = {
   message?: string;
 };
 
-/**
- * Handles Stripe Checkout return states on the pricing page.
- * - ?success=true&session_id=... => verifies the session with the backend once,
- *   refreshes auth/server state, then cleans the URL.
- * - ?canceled=true => shows an info toast once.
- *
- * Renders nothing; must be wrapped in <Suspense> because it uses useSearchParams().
- */
 export function PaymentVerify() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -37,7 +29,6 @@ export function PaymentVerify() {
     canceledRef.current = true;
     toast.info("Payment canceled. You can subscribe anytime.");
 
-    // Remove query params so the toast doesn't reappear on refresh.
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", "/pricing");
     }
@@ -47,7 +38,6 @@ export function PaymentVerify() {
     if (success !== "true" || !sessionId) return;
     if (verifiedRef.current) return;
 
-    // Guard against duplicate calls (React StrictMode / re-renders).
     verifiedRef.current = true;
 
     const verifyPayment = async () => {
@@ -63,13 +53,10 @@ export function PaymentVerify() {
             id: "verify-payment",
           });
 
-          // Re-fetch the client session so Navbar/PlanBadge reflect the new plan.
           await authClient.getSession().catch(() => null);
 
-          // Refresh server components / auth session so plan/premium UI updates.
           router.refresh();
 
-          // Remove query params so a manual refresh doesn't re-trigger verification.
           if (typeof window !== "undefined") {
             window.history.replaceState(null, "", "/pricing");
           }

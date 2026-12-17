@@ -19,20 +19,13 @@ import {
 } from "@/components/ui/carousel";
 
 type RoleBannerProps = {
-  /** Extra classes for the outer frame (height/width/rounding overrides). */
   className?: string;
-  /**
-   * Accessible label for the banner region. Defaults to a role-aware label.
-   */
   ariaLabel?: string;
 };
 
 const FRAME_CLASS =
   "relative w-full overflow-hidden rounded-2xl h-[300px] md:h-[420px]";
 
-/**
- * Picks a human-friendly alt prefix from the active role.
- */
 function roleLabel(role: string | null | undefined): string {
   const normalized = (role ?? "").trim().toLowerCase();
   if (normalized === "admin") return "Admin";
@@ -49,7 +42,6 @@ function getBannerCta(role: string | null | undefined): BannerCta {
   if (normalized === "mentor") {
     return { label: "Post Tuition", href: "/dashboard/mentor/post-tuition" };
   }
-  // student + guest (not logged in)
   return { label: "Find Tuitions", href: "/browse-tuitions" };
 }
 
@@ -59,7 +51,7 @@ function BannerCtaButton({ cta }: { cta: BannerCta }) {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
       <Link
         href={cta.href}
-        className="pointer-events-auto relative inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-semibold text-slate-900 shadow-lg transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
+        className="pointer-events-auto relative inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-6 text-sm font-semibold text-slate-900 dark:text-foreground shadow-lg transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
       >
         {cta.label}
         <ArrowRight className="size-4" aria-hidden="true" />
@@ -68,17 +60,6 @@ function BannerCtaButton({ cta }: { cta: BannerCta }) {
   );
 }
 
-/**
- * Role-based hero banner.
- *
- * - Not logged in  -> BANNER_CONFIG.newVisitor
- * - role=admin     -> BANNER_CONFIG.admin
- * - role=student   -> BANNER_CONFIG.student
- * - role=mentor     -> BANNER_CONFIG.mentor
- *
- * Single image  -> static next/image.
- * Multiple      -> Shadcn Carousel (auto-slide 4s, pause on hover, loop, dots).
- */
 export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
   const { data: session, isPending } = authClient.useSession();
   const role = (session?.user as { role?: string | null } | undefined)?.role;
@@ -90,13 +71,10 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
   const [slideCount, setSlideCount] = React.useState(0);
   const [isPaused, setIsPaused] = React.useState(false);
 
-  // Resolve the image list for the current role. Fall back to newVisitor so the
-  // banner never crashes on an empty/misconfigured array.
   const resolved = getBannersForRole(role);
   const images: readonly string[] =
     resolved.length > 0 ? resolved : BANNER_CONFIG.newVisitor;
 
-  // Track the active slide + total count for the pagination dots.
   React.useEffect(() => {
     if (!api) return;
 
@@ -115,7 +93,6 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
     };
   }, [api]);
 
-  // Auto-slide every 4 seconds. Pauses on hover and respects reduced motion.
   React.useEffect(() => {
     if (!api || isPaused || images.length <= 1) return;
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -129,7 +106,6 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
     return () => window.clearInterval(timerId);
   }, [api, isPaused, images.length]);
 
-  // Loading state: skeleton with the same dimensions to avoid layout shift.
   if (isPending) {
     return (
       <Skeleton
@@ -139,10 +115,8 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
     );
   }
 
-  // Nothing to render (should not happen because of the newVisitor fallback).
   if (images.length === 0) return null;
 
-  // Single image — no carousel chrome needed.
   if (images.length === 1) {
     return (
       <div
@@ -163,7 +137,6 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
     );
   }
 
-  // Multiple images — carousel with autoplay, arrows, and dots.
   return (
     <Carousel
       opts={{ loop: true }}
@@ -190,11 +163,9 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
         ))}
       </CarouselContent>
 
-      {/* Prev / Next arrows */}
       <CarouselPrevious className="left-3 z-10 border-white/40 bg-black/25 text-white hover:bg-black/45 hover:text-white md:left-4" />
       <CarouselNext className="right-3 z-10 border-white/40 bg-black/25 text-white hover:bg-black/45 hover:text-white md:right-4" />
 
-      {/* Pagination dots */}
       <div className="pointer-events-none absolute inset-x-0 bottom-16 z-10 flex items-center justify-center gap-2 sm:bottom-5">
         {Array.from({ length: slideCount }).map((_, index) => {
           const isActive = index === currentSlide;
@@ -207,7 +178,7 @@ export function RoleBanner({ className, ariaLabel }: RoleBannerProps) {
               onClick={() => api?.scrollTo(index)}
               className={cn(
                 "pointer-events-auto h-2.5 rounded-full transition-all duration-200",
-                isActive ? "w-7 bg-white" : "w-2.5 bg-white/55 hover:bg-white/80"
+                isActive ? "w-7 bg-white" : "w-2.5 bg-white/55 hover:bg-white/80 dark:bg-card/80"
               )}
             />
           );

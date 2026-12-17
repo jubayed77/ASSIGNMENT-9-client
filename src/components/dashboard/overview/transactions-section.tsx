@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Card,
   CardContent,
@@ -17,6 +15,8 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CreditCard } from "lucide-react";
 
 export type Transaction = {
   id: string;
@@ -32,7 +32,6 @@ type TransactionsSectionProps = {
   description?: string;
   transactions?: Transaction[];
   loading?: boolean;
-  /** Show a compact view (e.g. on overview). */
   limit?: number;
   className?: string;
 };
@@ -76,10 +75,6 @@ function statusLabel(status?: string) {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
-/**
- * Transactions table/empty state.
- * Ready to be wired with real API data later — pass `transactions` and `loading`.
- */
 export function TransactionsSection({
   title = "Transactions",
   description = "Your recent transaction history.",
@@ -106,9 +101,12 @@ export function TransactionsSection({
             ))}
           </div>
         ) : isEmpty ? (
-          <div className="rounded-lg border border-dashed border-border/60 p-8 text-center text-sm text-muted-foreground">
-            No transactions yet.
-          </div>
+          <EmptyState
+            icon={CreditCard}
+            title="No transactions found"
+            description="When a transaction happens, it will show up here."
+            className="py-8"
+          />
         ) : (
           <Table>
             <TableHeader>
