@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   BookOpen,
@@ -11,8 +12,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { authClient } from "@/lib/auth-client";
-import { deleteMentorTuition, fetchMentorTuitions, updateMentorTuition } from "@/lib/action";
+import { deleteMentorTuition, updateMentorTuition } from "@/lib/action";
+import {
+  fetchMyTuitions,
+  fetchMyTuitionStats,
+  type MentorTuition,
+  type MyTuitionStats,
+} from "@/lib/mentorApi";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -36,7 +42,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
@@ -48,92 +53,48 @@ import {
 } from "@/components/ui/table";
 
 type ApprovalStatus = "pending" | "approved" | "rejected";
+type Filter = "all" | ApprovalStatus;
 
-type Tuition = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  mentorId?: string;
-  mentorName?: string;
-  mentorEmail?: string;
-  monthlyFee?: number | null;
-  approvalStatus?: ApprovalStatus;
-  isActive?: boolean;
-  createdAt?: string;
+
+
+const STATUS_LABELS: Record<ApprovalStatus, string> = {
+  pending: "Pending Review",
+  approved: "Approved",
+  rejected: "Cancelled / Rejected",
 };
 
-type MentorIdentity = {
-  id: string;
-  name: string;
-  email: string;
+const STATUS_BADGE: Record<ApprovalStatus, string> = {
+  pending: "bg-amber-500",
+  approved: "bg-emerald-500",
+  rejected: "bg-red-500",
 };
 
-type LoadState = "loading" | "success" | "error";
-
-const approvalStyles: Record<
-  ApprovalStatus,
-  { label: string; className: string }
-> = {
-  approved: {
-    label: "Approved",
-    className: "bg-emerald-500",
-  },
-  pending: {
-    label: "Pending",
-    className: "bg-amber-500",
-  },
-  rejected: {
-    label: "Rejected",
-    className: "bg-red-500",
-  },
-};
-
-function tuitionKey(tuition: Tuition) {
-  return tuition._id ?? tuition.id;
+function statusOf(t: MentorTuition): ApprovalStatus {
+  const v = String(t?.approvalStatus || "pending").toLowerCase();
+  return v === "approved" || v === "rejected" || v === "pending" ? v : "pending";
 }
 
-function isActive(tuition: Tuition) {
-  return tuition.isActive !== false;
+function formatFee(fee: unknown): string {
+  return typeof fee === "number" && Number.isFinite(fee)
+    ? `৳${fee.toLocaleString("en-US")}/month`
+    : "—";
 }
 
-function formatFee(fee?: number | null) {
-  if (fee === undefined || fee === null) return "—";
-  const value = Number(fee);
-  if (Number.isNaN(value)) return "—";
-  return `৳${value.toLocaleString("en-US")}`;
+function formatDate(value: unknown): string {
+  if (typeof value !== "string" || !value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
 }
 
-function belongsToMentor(tuition: Tuition, mentor: MentorIdentity) {
-  const mentorId = tuition.mentorId?.trim();
-  const mentorEmail = tuition.mentorEmail?.trim().toLowerCase();
-  const mentorName = tuition.mentorName?.trim().toLowerCase();
-
-  if (mentorId && mentorId === mentor.id) return true;
-  if (mentorEmail && mentorEmail === mentor.email.trim().toLowerCase()) {
-    return true;
-  }
-  if (mentorName && mentorName === mentor.name.trim().toLowerCase()) {
-    return true;
-  }
-
-  return !mentorId && !mentorEmail && !mentorName;
-}
-
-function ApprovalBadge({ status }: { status?: string }) {
-  const key = (status?.toLowerCase() ?? "pending") as ApprovalStatus;
-  const config = approvalStyles[key] ?? {
-    label: status ?? "Pending",
-    className: "bg-muted-foreground",
-  };
-
+function StatusBadge({ status }: { status: ApprovalStatus }) {
   return (
     <Badge
       className={cn(
         "h-6 rounded-full border-transparent px-3 text-xs font-semibold text-white shadow-none",
-        config.className
+        STATUS_BADGE[status]
       )}
     >
-      {config.label}
+      {STATUS_LABELS[status]}
     </Badge>
   );
 }
@@ -141,22 +102,10 @@ function ApprovalBadge({ status }: { status?: string }) {
 function SkeletonRows() {
   return (
     <>
-      {Array.from({ length: 3 }).map((_, index) => (
+      {Array.from({ length: 5 }).map((_, index) => (
         <TableRow key={index} className="border-border/40 hover:bg-transparent">
-          <TableCell className="px-5 py-3.5">
-            <Skeleton className="h-4 w-40 max-w-full" />
-          </TableCell>
-          <TableCell className="px-5 py-3.5">
-            <Skeleton className="h-4 w-16" />
-          </TableCell>
-          <TableCell className="px-5 py-3.5">
-            <Skeleton className="h-6 w-20 rounded-full" />
-          </TableCell>
-          <TableCell className="px-5 py-3.5">
-            <Skeleton className="h-4 w-12" />
-          </TableCell>
-          <TableCell className="px-5 py-3.5">
-            <Skeleton className="h-4 w-32" />
+          <TableCell colSpan={6} className="px-4 py-3">
+            <div className="h-8 w-full animate-pulse rounded-md bg-slate-100 dark:bg-accent" />
           </TableCell>
         </TableRow>
       ))}
@@ -164,93 +113,138 @@ function SkeletonRows() {
   );
 }
 
-export default function MyTuitionsPage() {
-  const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
+function MyTuitionsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [tuitions, setTuitions] = useState<Tuition[]>([]);
-  const [state, setState] = useState<LoadState>("loading");
+  const statusParam = (searchParams.get("status") || "all").toLowerCase();
+  const activeStatus: Filter =
+    statusParam === "pending"
+      ? "pending"
+      : statusParam === "approved"
+        ? "approved"
+        : statusParam === "rejected" || statusParam === "cancelled" || statusParam === "canceled"
+          ? "rejected"
+          : "all";
+
+  const [items, setItems] = useState<MentorTuition[]>([]);
+  const [stats, setStats] = useState<MyTuitionStats>({
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+    total: 0,
+  });
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
+  const requestKey = `${activeStatus}:${reloadToken}`;
+  const loading = loadedFor !== requestKey && !errorMessage;
+
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<MentorTuition | null>(null);
 
-  const [deleting, setDeleting] = useState<Tuition | null>(null);
-
-  const [editing, setEditing] = useState<Tuition | null>(null);
+  const [editing, setEditing] = useState<MentorTuition | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editFee, setEditFee] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const userId = user?.id;
-  const userEmail = user?.email;
-  const userName = user?.name;
+  const handleAuthError = useCallback(
+    (err: unknown): string | null => {
+      const message = err instanceof Error ? err.message : "";
+      if (message === "UNAUTHORIZED") {
+        router.replace("/login");
+        return null;
+      }
+      if (message === "FORBIDDEN") {
+        return "You do not have permission to view these tuitions.";
+      }
+      return message || "Something went wrong. Please try again.";
+    },
+    [router]
+  );
+
+  const loadStats = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const next = await fetchMyTuitionStats(signal);
+      console.log("[MY-TUITIONS] stats:", next);
+      setStats(next);
+    } catch (err) {
+      console.log("[MY-TUITIONS] stats error:", err);
+      // don't block the list if stats fail
+    }
+  }, []);
 
   useEffect(() => {
-    if (isPending) return;
-
-    if (!userId && !userEmail && !userName) return;
-
+    let cancelled = false;
     const controller = new AbortController();
-    const mentor: MentorIdentity = {
-      id: userId ?? "",
-      email: userEmail ?? "",
-      name: userName ?? "",
+
+    void (async () => {
+      try {
+        const [list] = await Promise.all([
+          fetchMyTuitions(activeStatus, controller.signal),
+          loadStats(controller.signal),
+        ]);
+
+        if (cancelled || controller.signal.aborted) return;
+
+        const safeList = Array.isArray(list) ? list : [];
+        console.log("[MY-TUITIONS] active tab:", activeStatus, "items:", safeList.length);
+        setItems(safeList);
+        setErrorMessage(null);
+        setLoadedFor(`${activeStatus}:${reloadToken}`);
+      } catch (err) {
+        if (cancelled || controller.signal.aborted) return;
+        console.log("[MY-TUITIONS] error:", err);
+        const message = handleAuthError(err);
+        if (message) {
+          setErrorMessage(message);
+          setItems([]);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
     };
+  }, [activeStatus, reloadToken, handleAuthError, loadStats]);
 
-    // Server-side ownership filter + client-side fallback
-    fetchMentorTuitions(
-      { mentorEmail: mentor.email, mentorId: mentor.id },
-      controller.signal
-    )
-      .then((data: unknown) => {
-        if (controller.signal.aborted) return;
-        const list = Array.isArray(data) ? (data as Tuition[]) : [];
-        // Safety fallback: keep only this mentor's own tuitions
-        setTuitions(list.filter((tuition) => belongsToMentor(tuition, mentor)));
-        setState("success");
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : "Something went wrong. Please try again.";
-        setErrorMessage(message);
-        setState("error");
-      });
-
-    return () => controller.abort();
-  }, [isPending, userId, userEmail, userName, reloadToken]);
+  function goTo(next: Filter) {
+    router.push(next === "all" ? "/dashboard/my-tuitions" : `/dashboard/my-tuitions?status=${next}`);
+  }
 
   function reload() {
     setErrorMessage(null);
-    setState("loading");
-    setReloadToken((token) => token + 1);
+    setReloadToken((n) => n + 1);
   }
 
-  async function updateTuition(
-    id: string,
-    updates: Partial<Pick<Tuition, "title" | "monthlyFee" | "isActive">>
-  ) {
-    await updateMentorTuition(id, updates);
-
-    setTuitions((current) =>
-      current.map((tuition) =>
-        tuitionKey(tuition) === id ? { ...tuition, ...updates } : tuition
-      )
-    );
+  async function refreshAfterAction() {
+    try {
+      const [list, nextStats] = await Promise.all([
+        fetchMyTuitions(activeStatus),
+        fetchMyTuitionStats(),
+      ]);
+      setItems(Array.isArray(list) ? list : []);
+      setStats(nextStats);
+      setLoadedFor(`${activeStatus}:${reloadToken}`);
+    } catch (err) {
+      console.log("[MY-TUITIONS] refresh error:", err);
+      const message = handleAuthError(err);
+      if (message) {
+        setErrorMessage(message);
+      }
+    }
   }
 
-  function openEdit(tuition: Tuition) {
+  function openEdit(tuition: MentorTuition) {
     setEditing(tuition);
-    setEditTitle(tuition.title ?? "");
+    setEditTitle(String(tuition.title || ""));
     setEditFee(
-      tuition.monthlyFee === undefined || tuition.monthlyFee === null
-        ? ""
-        : String(tuition.monthlyFee)
+      typeof tuition.monthlyFee === "number" && Number.isFinite(tuition.monthlyFee)
+        ? String(tuition.monthlyFee)
+        : ""
     );
     setEditError(null);
   }
@@ -259,7 +253,7 @@ export default function MyTuitionsPage() {
     event.preventDefault();
     if (!editing) return;
 
-    const id = tuitionKey(editing);
+    const id = String(editing._id || "");
     if (!id) {
       toast.error("Could not update tuition");
       return;
@@ -273,7 +267,7 @@ export default function MyTuitionsPage() {
 
     const feeValue = editFee.trim();
     const monthlyFee = feeValue === "" ? null : Number(feeValue);
-    if (monthlyFee !== null && (Number.isNaN(monthlyFee) || monthlyFee < 0)) {
+    if (monthlyFee !== null && (!Number.isFinite(monthlyFee) || monthlyFee < 0)) {
       setEditError("Monthly fee must be a valid positive number.");
       return;
     }
@@ -283,86 +277,72 @@ export default function MyTuitionsPage() {
     setBusyId(id);
 
     try {
-      await updateTuition(id, { title, monthlyFee });
+      await updateMentorTuition(id, { title, monthlyFee });
+      setItems((current) =>
+        current.map((t) => (t._id === id ? { ...t, title, monthlyFee: monthlyFee ?? undefined } : t))
+      );
       setEditing(null);
-      toast.success("Tuition updated", {
-        description: "Your changes have been saved.",
-      });
-    } catch {
-      toast.error("Failed to update tuition", {
-        description: "Something went wrong. Please try again.",
-      });
+      toast.success("Tuition updated");
+    } catch (err) {
+      console.log("[MY-TUITIONS] update error:", err);
+      toast.error("Failed to update tuition");
     } finally {
       setSaving(false);
       setBusyId(null);
     }
   }
 
-  async function handleToggle(tuition: Tuition) {
-    const id = tuitionKey(tuition);
-    if (!id) {
-      toast.error("Could not update tuition");
-      return;
-    }
-
-    const nextActive = !isActive(tuition);
-    setBusyId(id);
-
-    try {
-      await updateTuition(id, { isActive: nextActive });
-      toast.success(nextActive ? "Tuition is now active" : "Tuition closed", {
-        description: nextActive
-          ? "Students can apply to this tuition again."
-          : "This tuition is hidden from students until you reopen it.",
-      });
-    } catch {
-      toast.error("Failed to update status", {
-        description: "Something went wrong. Please try again.",
-      });
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   async function handleDelete() {
     if (!deleting) return;
-
-    const id = tuitionKey(deleting);
+    const id = String(deleting._id || "");
     if (!id) {
       toast.error("Could not delete tuition");
       return;
     }
 
     setBusyId(id);
-
     try {
       await deleteMentorTuition(id);
-
-      setTuitions((current) =>
-        current.filter((tuition) => tuitionKey(tuition) !== id)
-      );
       setDeleting(null);
       toast.success("Tuition deleted");
-    } catch {
-      toast.error("Failed to delete tuition", {
-        description: "Something went wrong. Please try again.",
-      });
+      await refreshAfterAction();
+    } catch (err) {
+      console.log("[MY-TUITIONS] delete error:", err);
+      const message = err instanceof Error ? err.message : "Failed to delete tuition";
+      toast.error(message || "Failed to delete tuition");
     } finally {
       setBusyId(null);
     }
   }
 
-  const deletingId = deleting ? tuitionKey(deleting) : undefined;
-  const deleteBusy = deletingId !== undefined && busyId === deletingId;
-  const rows = tuitions.length;
+  const deletingId = deleting ? String(deleting._id || "") : "";
+  const deleteBusy = deletingId !== "" && busyId === deletingId;
 
- 
+  const tabs: { key: Filter; label: string; count: number }[] = [
+    { key: "pending", label: "Pending", count: stats.pending },
+    { key: "approved", label: "Approved", count: stats.approved },
+    { key: "rejected", label: "Cancelled", count: stats.rejected },
+    { key: "all", label: "Show all", count: stats.total },
+  ];
+
+  const emptyTitle =
+    activeStatus === "pending"
+      ? "কোনো pending tuition নেই"
+      : activeStatus === "approved"
+        ? "কোনো approved tuition নেই"
+        : activeStatus === "rejected"
+          ? "কোনো cancelled tuition নেই"
+          : "You haven't posted any tuitions yet";
+
+  const emptyDescription =
+    activeStatus === "all"
+      ? "Post your first tuition to start receiving applicants."
+      : "New posts will appear here when their status changes.";
+
   return (
     <div className="mx-auto w-full max-w-7xl">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          My Tuitions
-        </h2>
+        <h2 className="text-2xl font-bold tracking-tight text-foreground">My Tuitions</h2>
 
         <Link
           href="/dashboard/mentor/post-tuition"
@@ -376,48 +356,51 @@ export default function MyTuitionsPage() {
         </Link>
       </div>
 
-      <div className="mt-8 overflow-x-auto rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
-        <Table className="min-w-[720px]">
+      <div className="mt-6 flex flex-wrap gap-2">
+        {tabs.map((tab) => {
+          const active = activeStatus === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => goTo(tab.key)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+                active
+                  ? "bg-indigo-100 text-indigo-700 underline underline-offset-4 dark:bg-indigo-500/20 dark:text-indigo-300"
+                  : "text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-500/10"
+              )}
+            >
+              {tab.key === "all" ? tab.label : `${tab.label} ${tab.count}`}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-4 overflow-x-auto rounded-xl border border-border/50 bg-card/60 shadow-sm backdrop-blur-sm dark:bg-card/70">
+        <Table className="min-w-[860px]">
           <TableHeader className="bg-accent/70 dark:bg-accent/40">
             <TableRow className="border-border/50 hover:bg-transparent">
-              <TableHead className="h-11 w-[27%] px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">
-                Title
-              </TableHead>
-              <TableHead className="h-11 w-[12%] px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">
-                Fee
-              </TableHead>
-              <TableHead className="h-11 w-[20%] px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">
-                Approval
-              </TableHead>
-              <TableHead className="h-11 w-[12%] px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">
-                Status
-              </TableHead>
-              <TableHead className="h-11 w-[29%] px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">
-                Actions
-              </TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Title</TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Subject/Class</TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Fee</TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Status</TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Created</TableHead>
+              <TableHead className="h-11 px-5 text-[11px] font-bold tracking-wider text-indigo-500 uppercase dark:text-indigo-300">Action</TableHead>
             </TableRow>
           </TableHeader>
 
           <TableBody>
-            {state === "loading" ? <SkeletonRows /> : null}
+            {loading ? <SkeletonRows /> : null}
 
-            {state === "error" ? (
+            {!loading && errorMessage ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={5} className="h-60 text-center">
+                <TableCell colSpan={6} className="h-60 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <AlertCircle className="size-7 text-destructive" />
-                    <p className="text-sm font-medium text-foreground">
-                      Couldn&apos;t load your tuitions
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {errorMessage || "Something went wrong. Please try again."}
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-2"
-                      onClick={reload}
-                    >
+                    <p className="text-sm font-medium text-foreground">কিছু ভুল হয়েছে</p>
+                    <p className="text-xs text-muted-foreground">{errorMessage}</p>
+                    <Button variant="outline" size="sm" className="mt-2" onClick={reload}>
                       <RefreshCw data-icon="inline-start" />
                       Try again
                     </Button>
@@ -426,13 +409,13 @@ export default function MyTuitionsPage() {
               </TableRow>
             ) : null}
 
-            {state === "success" && rows === 0 ? (
+            {!loading && !errorMessage && items.length === 0 ? (
               <TableRow className="border-0 hover:bg-transparent">
-                <TableCell colSpan={5} className="px-4 py-6">
+                <TableCell colSpan={6} className="px-4 py-6">
                   <EmptyState
                     icon={BookOpen}
-                    title="You haven't posted any tuitions yet"
-                    description="Post your first tuition to start receiving applicants."
+                    title={emptyTitle}
+                    description={emptyDescription}
                     actionLabel="Post a Tuition"
                     href="/dashboard/mentor/post-tuition"
                     className="border-0 bg-transparent py-8"
@@ -441,36 +424,28 @@ export default function MyTuitionsPage() {
               </TableRow>
             ) : null}
 
-            {state === "success"
-              ? tuitions.map((tuition, index) => {
-                  const id = tuitionKey(tuition);
-                  const key = id ?? `tuition-${index}`;
-                  const rowBusy = id !== undefined && busyId === id;
-                  const active = isActive(tuition);
+            {!loading && !errorMessage
+              ? items.map((tuition, index) => {
+                  const id = String(tuition._id || "");
+                  const key = id || `tuition-${index}`;
+                  const rowBusy = id !== "" && busyId === id;
+                  const approval = statusOf(tuition);
+                  const subjectClass = `${tuition.subject || "—"} • ${tuition.classLevel || "—"}`;
 
                   return (
-                    <TableRow
-                      key={key}
-                      className="border-border/40 hover:bg-accent/30"
-                    >
+                    <TableRow key={key} className="border-border/40 hover:bg-accent/30">
                       <TableCell className="px-5 py-3.5 font-medium text-foreground">
-                        {tuition.title?.trim() || "Untitled tuition"}
+                        {tuition.title || "Untitled"}
                       </TableCell>
+                      <TableCell className="px-5 py-3.5 text-foreground">{subjectClass}</TableCell>
                       <TableCell className="px-5 py-3.5 text-foreground">
                         {formatFee(tuition.monthlyFee)}
                       </TableCell>
                       <TableCell className="px-5 py-3.5">
-                        <ApprovalBadge status={tuition.approvalStatus} />
+                        <StatusBadge status={approval} />
                       </TableCell>
-                      <TableCell
-                        className={cn(
-                          "px-5 py-3.5",
-                          active
-                            ? "text-foreground"
-                            : "text-muted-foreground"
-                        )}
-                      >
-                        {active ? "Active" : "Closed"}
+                      <TableCell className="px-5 py-3.5 text-muted-foreground">
+                        {formatDate(tuition.createdAt)}
                       </TableCell>
                       <TableCell className="px-5 py-3.5">
                         <div
@@ -488,12 +463,7 @@ export default function MyTuitionsPage() {
                           >
                             Edit
                           </button>
-                          <span
-                            aria-hidden="true"
-                            className="text-muted-foreground select-none"
-                          >
-                            ·
-                          </span>
+                          <span aria-hidden="true" className="text-muted-foreground select-none">·</span>
                           <button
                             type="button"
                             disabled={!id}
@@ -501,20 +471,6 @@ export default function MyTuitionsPage() {
                             className="rounded-sm font-medium text-foreground transition-colors hover:text-red-600 hover:underline hover:underline-offset-4 disabled:pointer-events-none disabled:opacity-50 dark:hover:text-red-400"
                           >
                             Delete
-                          </button>
-                          <span
-                            aria-hidden="true"
-                            className="text-muted-foreground select-none"
-                          >
-                            ·
-                          </span>
-                          <button
-                            type="button"
-                            disabled={!id}
-                            onClick={() => void handleToggle(tuition)}
-                            className="rounded-sm font-medium text-foreground transition-colors hover:text-indigo-600 hover:underline hover:underline-offset-4 disabled:pointer-events-none disabled:opacity-50 dark:hover:text-indigo-300"
-                          >
-                            Toggle
                           </button>
                         </div>
                       </TableCell>
@@ -536,9 +492,7 @@ export default function MyTuitionsPage() {
           <form onSubmit={handleSave} className="space-y-4">
             <DialogHeader>
               <DialogTitle>Edit tuition</DialogTitle>
-              <DialogDescription>
-                Update the listing details students see.
-              </DialogDescription>
+              <DialogDescription>Update the listing details students see.</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-1.5">
@@ -567,25 +521,14 @@ export default function MyTuitionsPage() {
             </div>
 
             {editError ? (
-              <p className="text-xs font-medium text-red-500 dark:text-red-400">
-                {editError}
-              </p>
+              <p className="text-xs font-medium text-red-500 dark:text-red-400">{editError}</p>
             ) : null}
 
             <DialogFooter className="mt-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => setEditing(null)}
-              >
+              <Button type="button" variant="outline" disabled={saving} onClick={() => setEditing(null)}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={saving}
-                className="bg-indigo-50 dark:bg-accent/300 text-white hover:bg-indigo-600 dark:bg-indigo-50 dark:bg-accent/300 dark:hover:bg-indigo-600"
-              >
+              <Button type="submit" disabled={saving} className="bg-indigo-600 text-white hover:bg-indigo-700">
                 {saving ? (
                   <>
                     <Loader2 className="animate-spin" />
@@ -610,8 +553,7 @@ export default function MyTuitionsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this tuition?</AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{deleting?.title?.trim() || "This tuition"}&rdquo; will be
-              permanently removed. This action cannot be undone.
+              &ldquo;{deleting?.title?.trim() || "This tuition"}&rdquo; will be permanently removed. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -637,5 +579,29 @@ export default function MyTuitionsPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+export default function MyTuitionsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-7xl">
+          <div className="h-10 w-48 animate-pulse rounded bg-slate-100 dark:bg-accent" />
+          <div className="mt-6 flex gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-8 w-28 animate-pulse rounded-full bg-slate-100 dark:bg-accent" />
+            ))}
+          </div>
+          <div className="mt-4 space-y-3 rounded-xl border border-border/50 bg-card/60 p-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-10 w-full animate-pulse rounded-md bg-slate-100 dark:bg-accent" />
+            ))}
+          </div>
+        </div>
+      }
+    >
+      <MyTuitionsContent />
+    </Suspense>
   );
 }

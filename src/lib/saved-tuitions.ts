@@ -1,15 +1,6 @@
-export type SavedTuition = {
-  id: string;
-  title: string;
-  subject: string;
-  classLevel: string;
-  mode: string;
-  location: string;
-  monthlyFee: number | null;
-  mentorName: string;
-  bannerImage: string;
-  savedAt: string;
-};
+import type { SavedTuition } from "@/types/bookmark";
+
+export type { SavedTuition };
 
 const STORAGE_KEY = "mentorlagbe:saved-tuitions";
 

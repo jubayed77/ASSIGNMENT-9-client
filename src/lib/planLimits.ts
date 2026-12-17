@@ -1,71 +1,79 @@
+import type {
+  PlanConfig,
+  PlanFeature,
+  PlanType,
+  PlanUser,
+  UpgradeRole,
+} from "@/types/plan";
+
+// Single source of truth for free-plan limits.
 export const FREE_STUDENT_BOOKMARK_LIMIT = 2;
 export const FREE_MENTOR_TUITION_LIMIT = 2;
 
-export const FREE_MENTOR_LIMIT = 2;
-export const FREE_STUDENT_LIMIT = 2;
+// Backward-compatible aliases (keep values identical to the canonical limits).
+export const FREE_MENTOR_LIMIT = FREE_MENTOR_TUITION_LIMIT;
+export const FREE_STUDENT_LIMIT = FREE_STUDENT_BOOKMARK_LIMIT;
 
-export type PlanUser = {
-  role?: string | null;
-  plan?: "free" | "pro" | string | null;
-  premium?: boolean | null;
-};
+// Re-export shared plan types for existing imports.
+export type { PlanConfig, PlanFeature, PlanType, PlanUser, UpgradeRole };
 
+// Returns true when the user has an active Pro/premium plan.
 export function isPremium(user?: PlanUser | null): boolean {
   return user?.plan === "pro" || user?.premium === true;
 }
 
+// Returns the normalized plan name.
 export function getPlan(user?: PlanUser | null): "free" | "pro" {
   return isPremium(user) ? "pro" : "free";
 }
 
+// Returns true when the role is a student.
 export function isStudentRole(role?: string | null): boolean {
   return (role ?? "").toLowerCase() === "student";
 }
 
+// Returns true when the role is a mentor.
 export function isMentorRole(role?: string | null): boolean {
-  const r = (role ?? "").toLowerCase();
-  return r === "mentor";
+  return (role ?? "").toLowerCase() === "mentor";
 }
 
-export function canBookmark(user: PlanUser | null | undefined, currentCount: number): boolean {
+// Checks whether a student can save/bookmark another tuition.
+export function canBookmark(
+  user: PlanUser | null | undefined,
+  currentCount: number
+): boolean {
   if (isPremium(user)) return true;
   return currentCount < FREE_STUDENT_BOOKMARK_LIMIT;
 }
 
-export function canPostTuition(user: PlanUser | null | undefined, currentCount: number): boolean {
+// Checks whether a mentor can post another tuition.
+export function canPostTuition(
+  user: PlanUser | null | undefined,
+  currentCount: number
+): boolean {
   if (isPremium(user)) return true;
   return currentCount < FREE_MENTOR_TUITION_LIMIT;
 }
 
-export function bookmarkLimitText(user: PlanUser | null | undefined, currentCount: number): string {
+// Formats bookmark usage text for UI labels.
+export function bookmarkLimitText(
+  user: PlanUser | null | undefined,
+  currentCount: number
+): string {
   if (isPremium(user)) return `${currentCount} / Unlimited used`;
   return `${currentCount} / ${FREE_STUDENT_BOOKMARK_LIMIT} used`;
 }
 
-export function tuitionLimitText(user: PlanUser | null | undefined, currentCount: number): string {
+// Formats tuition-post usage text for UI labels.
+export function tuitionLimitText(
+  user: PlanUser | null | undefined,
+  currentCount: number
+): string {
   if (isPremium(user)) return `${currentCount} / Unlimited used`;
   return `${currentCount} / ${FREE_MENTOR_TUITION_LIMIT} used`;
 }
 
-export type PlanType = "free" | "pro-mentor" | "pro-student";
-
-export type PlanFeature = {
-  text: string;
-  included: boolean;
-};
-
-export type PlanConfig = {
-  type: PlanType;
-  name: string;
-  price: number;
-  period: string;
-  description: string;
-  audience: "mentor" | "student" | "all";
-  highlighted: boolean;
-  badge?: string;
-  features: PlanFeature[];
-};
-
+// Plan cards shown on the pricing page. All limit text uses constants above.
 export const planConfig: PlanConfig[] = [
   {
     type: "free",
@@ -76,8 +84,7 @@ export const planConfig: PlanConfig[] = [
     audience: "all",
     highlighted: false,
     features: [
-      { text: `Mentors: up to ${FREE_MENTOR_LIMIT} tuition posts`, included: true },
-      // ✅ FIXED: FREE_STUDENT_LIMIT (5) → FREE_STUDENT_BOOKMARK_LIMIT (2)
+      { text: `Mentors: up to ${FREE_MENTOR_TUITION_LIMIT} tuition posts`, included: true },
       { text: `Students: up to ${FREE_STUDENT_BOOKMARK_LIMIT} bookmarks`, included: true },
       { text: "Standard listing visibility", included: true },
       { text: "Verified / Premium badge", included: false },
@@ -90,7 +97,8 @@ export const planConfig: PlanConfig[] = [
     name: "Pro Mentor",
     price: 15,
     period: "/lifetime",
-    description: "One-time payment — lifetime access for mentors who want to grow faster.",
+    description:
+      "One-time payment — lifetime access for mentors who want to grow faster.",
     audience: "mentor",
     highlighted: true,
     badge: "Most Popular",
@@ -101,7 +109,7 @@ export const planConfig: PlanConfig[] = [
       { text: "Priority listing / search boost", included: true },
       { text: "Advanced applicant management", included: true },
       { text: "Standard listing visibility", included: true },
-      { text: "Monthly limit on posts", included: false },
+      { text: `Limited to ${FREE_MENTOR_TUITION_LIMIT} posts`, included: false },
     ],
   },
   {
@@ -109,7 +117,8 @@ export const planConfig: PlanConfig[] = [
     name: "Pro Student",
     price: 10,
     period: "/lifetime",
-    description: "One-time payment — lifetime access for students who want first access.",
+    description:
+      "One-time payment — lifetime access for students who want first access.",
     audience: "student",
     highlighted: false,
     features: [
@@ -118,30 +127,34 @@ export const planConfig: PlanConfig[] = [
       { text: "Priority booking & applications", included: true },
       { text: "Premium Badge on profile", included: true },
       { text: "Early access to new tuitions", included: true },
-      { text: "Bookmark limit of 5", included: false },
+      { text: `Limited to ${FREE_STUDENT_BOOKMARK_LIMIT} bookmarks`, included: false },
       { text: "Priority listing / search boost", included: false },
     ],
   },
 ];
 
+// Finds a plan config by type and throws when config is missing.
 function planByType(type: PlanType): PlanConfig {
   const found = planConfig.find((plan) => plan.type === type);
-  if (!found) throw new Error(`Missing plan config for "${type}"`);
+  if (!found) {
+    throw new Error(`Missing plan config for "${type}"`);
+  }
   return found;
 }
 
+// Plan config lookup by plan type.
 export const PLANS: Record<PlanType, PlanConfig> = {
   free: planByType("free"),
   "pro-mentor": planByType("pro-mentor"),
   "pro-student": planByType("pro-student"),
 };
 
-export type UpgradeRole = "student" | "mentor";
-
+// Maps a user role to the matching Pro plan type.
 export function proPlanTypeForRole(role: UpgradeRole): "pro-mentor" | "pro-student" {
   return role === "mentor" ? "pro-mentor" : "pro-student";
 }
 
+// Feature comparison shown in the upgrade modal.
 export const UPGRADE_MODAL_FEATURES: Record<
   UpgradeRole,
   { free: PlanFeature[]; pro: PlanFeature[] }

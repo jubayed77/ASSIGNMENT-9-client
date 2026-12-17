@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 
-import { verifyCheckoutSession } from "@/lib/action";
+import { clearTokenCache, verifyCheckoutSession } from "@/lib/action";
 
 type VerifyResponse = {
   payment?: { transactionId?: string };
@@ -30,6 +30,7 @@ export default function PaymentSuccessContent() {
           | VerifyResponse
           | null;
         const id = data?.payment?.transactionId ?? data?.transactionId ?? "";
+        clearTokenCache();
         setTxnId(id || sessionId);
         toast.success("Payment verified! You are now Pro.", {
           id: "verify-payment",

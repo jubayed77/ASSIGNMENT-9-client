@@ -1,6 +1,12 @@
 import { MongoClient } from "mongodb";
 
-const client = new MongoClient(process.env.MONGODB_URI as string);
+const uri = process.env.MONGODB_URI;
+
+if (!uri) {
+  throw new Error("MONGODB_URI is missing");
+}
+
+const client = new MongoClient(uri);
 
 export const mongoClient = client;
 export const db = client.db("mentor-lagbe");

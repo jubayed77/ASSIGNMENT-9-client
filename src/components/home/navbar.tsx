@@ -8,6 +8,7 @@ import { useState } from "react"
 import { CalendarDays, Check, LogOut, Menu, Moon, ShieldCheck, Sun, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
+import { clearTokenCache } from "@/lib/action"
 import { BANNER_CONFIG } from "@/lib/banners"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -154,6 +155,7 @@ function ProfileInfoDialog({
 
   const handleLogout = async () => {
     await authClient.signOut()
+    clearTokenCache()
     setOpen(false)
     onTriggerClick?.()
     router.push("/signin")

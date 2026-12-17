@@ -20,6 +20,15 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Image uploads (ImgBB)
+
+`POST /api/upload` (Node.js runtime) forwards images to ImgBB. The API key is read from `process.env.IMGBB_API_KEY`.
+
+- Set `IMGBB_API_KEY` in Vercel → Project → Settings → Environment Variables for **Production, Preview and Development**, then **redeploy** — changing an env var requires a redeploy to take effect.
+- Without the key the route returns `500 { success: false, error: "IMGBB_API_KEY is not set..." }`.
+- Accepts `multipart/form-data` (field `file` or `image`, JPG/PNG/WEBP/GIF up to 32 MB) and JSON `{ "base64": "data:image/...;base64,..." }`.
+- Debug logs: server `[upload] …`, client `[upload-client] …`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

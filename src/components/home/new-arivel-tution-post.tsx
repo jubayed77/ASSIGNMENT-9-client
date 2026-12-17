@@ -1,51 +1,59 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 
 import { Badge } from "@/components/ui/badge"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/card"
-import { fetchMentorTuitions } from "@/lib/action"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { fetchMentorTuitions, type Tuition } from "@/lib/api"
 
-type Tuition = {
-  _id: string
-  title: string
-  subject?: string
-  classLevel?: string
-  mode?: string
-  mentorName?: string
-  monthlyFee?: number
-  bannerImage?: string
-  approvalStatus?: string
-  createdAt?: string
-}
+export default function NewArrivalTuitions() {
+  const [tuitions, setTuitions] = useState<Tuition[]>([])
+  const [loading, setLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-export default async function NewArrivalTuitions() {
-  let tuitions: Tuition[] = []
-  let errorMessage: string | null = null
+  useEffect(() => {
+    let cancelled = false
 
-  try {
-    const data: unknown = await fetchMentorTuitions()
+    async function loadNewArrivals() {
+      setLoading(true)
+      setErrorMessage(null)
 
-    const approved = (Array.isArray(data) ? data : []).filter(
-      (t: Tuition) => (t.approvalStatus ?? "").toLowerCase() === "approved"
-    )
+      try {
+        const data = await fetchMentorTuitions()
+        if (cancelled) return
 
-    const sorted = approved.sort((a: Tuition, b: Tuition) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
-      return dateB - dateA
-    })
+        const approved = (Array.isArray(data) ? data : []).filter(
+          (t) => (t.approvalStatus ?? "approved") === "approved"
+        )
 
-    tuitions = sorted.slice(0, 3)
-  } catch (error) {
-    errorMessage =
-      error instanceof Error && error.message
-        ? error.message
-        : "Something went wrong. Please try again."
-  }
+        const sorted = approved.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+          return dateB - dateA
+        })
+
+        setTuitions(sorted.slice(0, 3))
+      } catch (error) {
+        if (cancelled) return
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again."
+        console.log("[NewArrivals] error:", message)
+        setErrorMessage(message)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void loadNewArrivals()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <section id="new-arrivals" className="w-full scroll-mt-20 bg-gradient-to-b from-indigo-50/50 via-white to-indigo-50/30 py-12">
@@ -54,7 +62,11 @@ export default async function NewArrivalTuitions() {
           New Arrivals
         </h2>
 
-        {errorMessage ? (
+        {loading ? (
+          <div className="rounded-xl border border-dashed border-indigo-100 bg-white/60 px-6 py-10 text-center">
+            <p className="text-sm font-medium text-slate-600">Loading new tuitions...</p>
+          </div>
+        ) : errorMessage ? (
           <div className="rounded-xl border border-red-100 bg-red-50/60 px-6 py-8 text-center">
             <p className="text-sm font-semibold text-red-700">Couldn&apos;t load new tuitions</p>
             <p className="mt-1 text-xs text-red-600">{errorMessage}</p>
@@ -74,7 +86,7 @@ export default async function NewArrivalTuitions() {
                 <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400" />
 
                 <div className="relative h-36 w-full overflow-hidden">
-                  {tuition.bannerImage ? (
+                  {typeof tuition.bannerImage === "string" && tuition.bannerImage ? (
                     <Image
                       src={tuition.bannerImage}
                       alt={tuition.title}
@@ -100,7 +112,7 @@ export default async function NewArrivalTuitions() {
                       variant="outline"
                       className="border-slate-200 bg-white/90 px-2.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300"
                     >
-                      {tuition.mode || "Online"}
+                      {tuition.classLevel || "Class N/A"}
                     </Badge>
                   </div>
 
@@ -109,7 +121,9 @@ export default async function NewArrivalTuitions() {
                   </h3>
 
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {tuition.mentorName || "Unknown Mentor"}
+                    {Array.isArray(tuition.classDays) && tuition.classDays.length > 0
+                      ? tuition.classDays.join(", ")
+                      : "Schedule not set"}
                   </p>
                 </CardHeader>
 

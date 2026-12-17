@@ -2,21 +2,13 @@
 
 import { useEffect, useState } from "react"
 import { Star } from "lucide-react"
-import { fetchPlatformStats } from "@/lib/action"
+import { fetchPublicStats, type PublicStats } from "@/lib/api"
 import { StatsCard } from "@/components/StatsCard"
 import { Card, CardContent } from "@/components/ui/card"
 
-type PlatformStats = {
-  mentors: number
-  students: number
-  tuitions: number
-  avgRating: number
-  ratingCount: number
-}
-
 export default function TopStats() {
   const [loading, setLoading] = useState(true)
-  const [counts, setCounts] = useState<PlatformStats>({
+  const [counts, setCounts] = useState<PublicStats>({
     mentors: 0,
     students: 0,
     tuitions: 0,
@@ -27,7 +19,7 @@ export default function TopStats() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const data = (await fetchPlatformStats()) as PlatformStats
+        const data = await fetchPublicStats()
         setCounts({
           mentors: Number(data?.mentors ?? 0),
           students: Number(data?.students ?? 0),
@@ -35,7 +27,8 @@ export default function TopStats() {
           avgRating: Number(data?.avgRating ?? 0),
           ratingCount: Number(data?.ratingCount ?? 0),
         })
-      } catch {
+      } catch (error) {
+        console.log("[TopStats] error:", error)
         setCounts({
           mentors: 0,
           students: 0,

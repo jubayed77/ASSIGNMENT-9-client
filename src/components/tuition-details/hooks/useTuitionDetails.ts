@@ -3,34 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchTuitionDetails } from "@/lib/action";
+import { ApiError } from "@/lib/api";
+import type { LoadState, Tuition } from "@/types/tuition";
 
-export type Tuition = {
-  _id?: string;
-  id?: string;
-  title?: string;
-  subject?: string;
-  classLevel?: string;
-  mode?: string;
-  tuitionType?: string;
-  location?: string;
-  maxStudents?: number | null;
-  monthlyFee?: number | null;
-  daysPerWeek?: number | null;
-  classDays?: string[];
-  startTime?: string;
-  endTime?: string;
-  description?: string;
-  bannerImage?: string;
-  mentorName?: string;
-  mentorEmail?: string;
-  mentorId?: string;
-  approvalStatus?: string;
-  isActive?: boolean;
-  createdAt?: string;
-};
+export type { LoadState, Tuition };
 
-export type LoadState = "loading" | "success" | "error" | "not-found";
-
+// Loads a single tuition post by id and exposes loading/error/retry state.
 export function useTuitionDetails(tuitionId: string) {
   const [tuition, setTuition] = useState<Tuition | null>(null);
   const [state, setState] = useState<LoadState>("loading");
@@ -51,30 +29,7 @@ export function useTuitionDetails(tuitionId: string) {
     async function loadTuition() {
       setState("loading");
       try {
-        const res = await fetchTuitionDetails(tuitionId, controller.signal);
-
-        if (controller.signal.aborted) return;
-
-        if (res.status === 404) {
-          setTuition(null);
-          setState("not-found");
-          return;
-        }
-
-        if (!res.ok) {
-          let message = "Something went wrong. Please try again.";
-          try {
-            const err = (await res.json()) as { message?: string; msg?: string };
-            message = err?.message || err?.msg || message;
-          } catch {
-            // ignore
-          }
-          setErrorMessage(message);
-          setState("error");
-          return;
-        }
-
-        const doc = (await res.json()) as Tuition;
+        const doc = await fetchTuitionDetails(tuitionId, controller.signal);
 
         if (controller.signal.aborted) return;
 
@@ -89,6 +44,13 @@ export function useTuitionDetails(tuitionId: string) {
       } catch (error) {
         if (controller.signal.aborted) return;
         if (error instanceof DOMException && error.name === "AbortError") return;
+
+        if (error instanceof ApiError && error.status === 404) {
+          setTuition(null);
+          setState("not-found");
+          return;
+        }
+
         const message =
           error instanceof Error && error.message
             ? error.message

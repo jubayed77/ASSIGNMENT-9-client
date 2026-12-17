@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
-import { verifyCheckoutSession } from "@/lib/action";
+import { clearTokenCache, verifyCheckoutSession } from "@/lib/action";
 
 type VerifyResponse = {
   success?: boolean;
@@ -53,6 +53,7 @@ export function PaymentVerify() {
             id: "verify-payment",
           });
 
+          clearTokenCache();
           await authClient.getSession().catch(() => null);
 
           router.refresh();

@@ -61,7 +61,7 @@ export function usePostTuition({
       toast.success("Tuition posted", {
         description: "Your tuition listing has been submitted for review.",
       });
-      router.push("/dashboard/my-tuitions");
+      router.push("/dashboard/my-tuitions?status=pending");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Something went wrong. Please try again.";

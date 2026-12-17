@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "@/components/layout/theme-provider";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
+import { uploadImageToImgBB, isUploadUnavailable, toErrorMessage } from "@/lib/uploadImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,10 +23,7 @@ import { Sun, Moon } from "lucide-react";
 
 type Role = "student" | "mentor";
 
-type UploadResponse = {
-  imageUrl?: string;
-  message?: string;
-};
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const roleOptions: {
   value: Role;
@@ -82,10 +80,18 @@ function SignUpForm() {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (file.size === 0) {
       setSelectedImage(null);
       setImagePreview(null);
-      setError("Please select a valid image.");
+      setError("Empty file. Please pick another image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setSelectedImage(null);
+      setImagePreview(null);
+      setError("Please upload a JPG, PNG, WEBP or GIF image.");
       e.target.value = "";
       return;
     }
@@ -126,25 +132,17 @@ function SignUpForm() {
       let uploadedImageUrl: string | undefined;
 
       if (selectedImage) {
-        const formData = new FormData();
-
-        formData.append("image", selectedImage);
-
-        const uploadResponse = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        const uploadResult =
-          (await uploadResponse.json()) as UploadResponse;
-
-        if (!uploadResponse.ok || !uploadResult.imageUrl) {
-          throw new Error(
-            uploadResult.message || "Image upload failed."
+        try {
+          uploadedImageUrl = await uploadImageToImgBB(selectedImage);
+        } catch (err) {
+          if (!isUploadUnavailable(err)) throw err;
+          // Hosts down → keep going without a profile photo (it is optional).
+          console.warn(
+            "[upload-client] continuing without image:",
+            toErrorMessage(err, "Image hosting unavailable")
           );
+          setError("Image upload is temporarily unavailable — signing up without a profile photo.");
         }
-
-        uploadedImageUrl = uploadResult.imageUrl;
       }
 
       const { error: signUpError } =
@@ -167,9 +165,9 @@ function SignUpForm() {
       router.refresh();
     } catch (err) {
       setError(
-        err instanceof Error
+        err instanceof Error && err.message
           ? err.message
-          : "Something went wrong. Please try again."
+          : String(err || "Something went wrong. Please try again.")
       );
     } finally {
       setLoading(false);

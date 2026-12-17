@@ -5,19 +5,14 @@ import { Bookmark, Crown, Loader2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { bookmarkLimitText, type PlanUser } from "@/lib/planLimits";
+import type { ApplyForm } from "@/types/application";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-export type ApplyForm = {
-  name: string;
-  email: string;
-  phone: string;
-  preferredSchedule: string;
-  learningNote: string;
-};
+export type { ApplyForm };
 
 export type ApplyCardProps = {
   form: ApplyForm;

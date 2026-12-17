@@ -6,19 +6,9 @@ import {
   getBookmarks as fetchBookmarkList,
   removeBookmark,
 } from "./action";
-import type { BookmarkTuition } from "./action";
+import type { BookmarkState, BookmarkTuition } from "@/types/bookmark";
 
-export type BookmarkState = {
-  email: string | null;
-  status: "idle" | "loading" | "ready" | "error";
-  ids: string[];
-  tuitions: BookmarkTuition[];
-  plan: string;
-  limit: number | null;
-  used: number;
-  isPremium: boolean;
-  error: string | null;
-};
+export type { BookmarkState };
 
 const EMPTY: BookmarkState = {
   email: null,

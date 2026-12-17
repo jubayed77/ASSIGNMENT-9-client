@@ -3,21 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchRatings } from "@/lib/action";
+import type { RatingItem, RatingSummary } from "@/types/rating";
 
-export type RatingItem = {
-  _id?: string;
-  tuitionId?: string;
-  rating?: number;
-  comment?: string;
-  reviewerName?: string;
-  reviewerEmail?: string;
-  createdAt?: string;
-};
-
-export type RatingSummary = {
-  avgRating: number;
-  count: number;
-};
+export type { RatingItem, RatingSummary };
 
 export function useTuitionRatings(tuitionId: string) {
   const [ratingSummary, setRatingSummary] = useState<RatingSummary>({

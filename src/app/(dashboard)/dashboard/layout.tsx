@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { LayoutDashboard } from "lucide-react";
 import { useTheme } from "@/components/layout/theme-provider";
 import { authClient } from "@/lib/auth-client";
+import { clearTokenCache } from "@/lib/action";
 import { BANNER_CONFIG } from "@/lib/banners";
 import {
   defaultDashboardPath,
@@ -189,6 +190,7 @@ export default function DashboardLayout({
 
   const handleSignOut = async () => {
     await authClient.signOut();
+    clearTokenCache();
     router.push("/signin");
   };
 

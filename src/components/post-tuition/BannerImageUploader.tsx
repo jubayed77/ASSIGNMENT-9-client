@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, RefreshCw, Trash2 } from "lucide-react";
 
-import { uploadImageToImgBB } from "@/lib/uploadImage";
+import { isUploadUnavailable, toErrorMessage, uploadImageToImgBB } from "@/lib/uploadImage";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "./FieldError";
 
@@ -35,8 +35,13 @@ export function BannerImageUploader({
     e.target.value = "";
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setLocalError("Please select an image file.");
+    if (file.size === 0) {
+      setLocalError("Empty file. Please pick another image.");
+      return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setLocalError("Unsupported file type. Please upload a JPG, PNG, WEBP or GIF image.");
       return;
     }
 
@@ -52,7 +57,10 @@ export function BannerImageUploader({
       const url = await uploadImageToImgBB(file);
       onChange(url);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Image upload failed";
+      const message = isUploadUnavailable(err)
+        ? "Image hosting is temporarily unavailable. Please try again in a few seconds."
+        : toErrorMessage(err, "Image upload failed");
+      console.error("[upload-client] upload error:", message);
       setLocalError(message);
     } finally {
       setUploading(false);
