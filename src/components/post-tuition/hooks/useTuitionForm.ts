@@ -14,7 +14,7 @@ export type TuitionFormValues = {
   startTime: string;
   endTime: string;
   description: string;
-  bannerImage: string;
+  image: string;
 };
 
 const initialForm: TuitionFormValues = {
@@ -31,7 +31,7 @@ const initialForm: TuitionFormValues = {
   startTime: "",
   endTime: "",
   description: "",
-  bannerImage: "",
+  image: "",
 };
 
 // form state + handlers + validation
@@ -66,7 +66,7 @@ export function useTuitionForm() {
     });
   }
 
-  // validation (আগের rule একই, bannerImage upload required)
+  // validation (আগের rule একই, image upload required)
   function validate() {
     const e: Record<string, string> = {};
 
@@ -90,7 +90,8 @@ export function useTuitionForm() {
     if (!form.endTime) e.endTime = "Class end time is required.";
     if (form.description.trim().length < 20)
       e.description = "Description must be at least 20 characters.";
-    if (!form.bannerImage) e.bannerImage = "Upload a banner image.";
+    if (!form.image || !form.image.trim())
+      e.image = "Upload a banner image.";
 
     setErrors(e);
     return Object.keys(e).length === 0;

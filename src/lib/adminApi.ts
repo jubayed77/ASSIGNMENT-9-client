@@ -1,4 +1,4 @@
-import { API_BASE } from "./api";
+import { API_BASE, clearAuthStorage } from "./api";
 import { getTokenFromClient } from "./getTokenFromClient";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected";
@@ -61,14 +61,35 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
 
   try {
     const token = await getTokenFromClient();
+    console.log("[auth] token length:", token?.length);
+    if (token && token.length > 6000) {
+      console.warn("[auth] Token too large — clearing and forcing re-login");
+      await clearAuthStorage();
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      }
+      throw new Error("TOKEN_TOO_LARGE");
+    }
     if (token) headers.set("Authorization", `Bearer ${token}`);
     if (init.body && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
 
     res = await fetch(url, { ...init, headers, credentials: "include" });
+    // 431/494 = request headers too large (edge rejects before Express/CORS runs).
+    if (res.status === 431 || res.status === 494) {
+      console.warn("[API] 431/494 detected — clearing token and redirecting to login");
+      await clearAuthStorage();
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      }
+      throw new Error("Session header too large. Please log in again.");
+    }
     text = await res.text();
   } catch (err) {
+    if (err instanceof Error && (err.message === "TOKEN_TOO_LARGE" || err.message === "Session header too large. Please log in again.")) {
+      throw err;
+    }
     console.error("[ADMIN-API] network error:", err);
     throw new Error(readMessage(err, "Network error"));
   }

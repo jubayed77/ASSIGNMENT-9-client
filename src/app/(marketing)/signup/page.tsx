@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "@/components/layout/theme-provider";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
-import { uploadImageToImgBB, isUploadUnavailable, toErrorMessage } from "@/lib/uploadImage";
+import { uploadImage, isUploadUnavailable, toErrorMessage } from "@/lib/uploadImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,7 +133,7 @@ function SignUpForm() {
 
       if (selectedImage) {
         try {
-          uploadedImageUrl = await uploadImageToImgBB(selectedImage);
+          uploadedImageUrl = await uploadImage(selectedImage);
         } catch (err) {
           if (!isUploadUnavailable(err)) throw err;
           // Hosts down → keep going without a profile photo (it is optional).

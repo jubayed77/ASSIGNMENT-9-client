@@ -29,10 +29,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-function getInitials(name: string) {
+function getInitials(name?: string | null) {
+  const safe = typeof name === "string" ? name.trim() : "";
+  if (!safe) return "U";
   return (
-    name
-      .trim()
+    safe
       .split(/\s+/)
       .map((part) => part.charAt(0))
       .slice(0, 2)
@@ -42,7 +43,7 @@ function getInitials(name: string) {
 }
 
 type SidebarProps = {
-  name: string;
+  name?: string | null;
   image?: string | null;
   role: Role;
   premium: boolean;
@@ -62,12 +63,13 @@ function SidebarContent({
   onNavigate,
   onSignOut,
 }: SidebarProps) {
+  const safeName = typeof name === "string" && name.trim() ? name : "User";
   const roleText = roleLabel(role);
   const subtitle =
     role === "mentor" ? `${roleText} · ${premium ? "Pro" : "Free"}` : roleText;
 
   return (
-    <div className="flex h-full flex-col p-4 pt-5 pb-10">
+    <div className="flex h-full flex-col overflow-y-auto p-4 pt-5 pb-10">
       <Link
         href="/"
         className="flex items-center gap-2 px-1"
@@ -85,13 +87,13 @@ function SidebarContent({
 
       <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#f1f0fe] px-3 py-2.5 dark:bg-accent/60">
         <Avatar className="size-11">
-          {image ? <AvatarImage src={image} alt={name} /> : null}
+          {image ? <AvatarImage src={image} alt={safeName} /> : null}
           <AvatarFallback className="bg-indigo-500 text-base font-semibold text-white">
-            {getInitials(name)}
+            {getInitials(safeName)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-semibold text-foreground">{name}</p>
+          <p className="truncate text-[15px] font-semibold text-foreground">{safeName}</p>
           {premium && (
             <div className="mt-0.5">
               <PlanBadge plan="pro" className="px-1.5 py-0 text-[10px]" />
@@ -225,7 +227,7 @@ export default function DashboardLayout({
         </aside>
 
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetContent side="left" className="w-60!" showCloseButton={false}>
+          <SheetContent side="left" className="w-[18rem] max-w-[85vw] p-0" showCloseButton={false}>
             <SheetHeader className="sr-only">
               <SheetTitle>Dashboard menu</SheetTitle>
             </SheetHeader>
@@ -243,36 +245,37 @@ export default function DashboardLayout({
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center border-b border-border/60 bg-card px-4">
+          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-card px-3 sm:px-4">
             <button
               type="button"
-              className="mr-2 inline-flex size-11 items-center justify-center rounded-md text-muted-foreground md:hidden"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent md:hidden"
               onClick={() => setMenuOpen(true)}
-              aria-label="Toggle sidebar"
+              aria-label="Open sidebar menu"
             >
               <LayoutDashboard className="size-5" />
             </button>
             <button
               type="button"
-              className="mr-2 hidden size-11 items-center justify-center rounded-md text-muted-foreground md:inline-flex"
+              className="hidden size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent md:inline-flex"
               onClick={() => setSidebarOpen((open) => !open)}
               aria-label="Toggle sidebar"
             >
               <LayoutDashboard className="size-5" />
             </button>
 
-            <h1 className="pointer-events-none absolute left-1/2 max-w-[50%] -translate-x-1/2 truncate text-sm font-semibold text-foreground md:text-base">
+            {/* Flex title avoids overlap with buttons/avatar on small screens. */}
+            <h1 className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-foreground md:text-base">
               {title}
             </h1>
 
             <Link
               href="/dashboard/profile"
-              className="ml-auto"
+              className="shrink-0"
               aria-label="Update profile"
             >
-              <Avatar>
+              <Avatar className="size-9 sm:size-10">
                 {user.image ? (
-                  <AvatarImage src={user.image} alt={user.name} />
+                  <AvatarImage src={user.image} alt={user.name ?? "User"} />
                 ) : null}
                 <AvatarFallback className="bg-indigo-500 text-xs font-semibold text-white">
                   {getInitials(user.name)}
@@ -281,7 +284,9 @@ export default function DashboardLayout({
             </Link>
           </header>
 
-          <main className="flex-1 px-4 py-6 md:px-6 md:pt-10 md:pb-8">{children}</main>
+          <main className="min-w-0 flex-1 overflow-x-hidden px-3 py-5 sm:px-4 md:px-6 md:pt-10 md:pb-8">
+            {children}
+          </main>
         </div>
 
         <button

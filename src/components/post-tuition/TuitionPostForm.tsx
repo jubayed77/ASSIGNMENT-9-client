@@ -24,7 +24,7 @@ type TuitionPostFormProps = {
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   onSelectChange: (name: string, value: string | null) => void;
   onToggleDay: (day: string) => void;
-  onBannerChange: (url: string) => void;
+  onImageChange: (url: string) => void;
 };
 
 // পুরো tuition post UI (header + banner + form)
@@ -43,7 +43,7 @@ export function TuitionPostForm({
   onChange,
   onSelectChange,
   onToggleDay,
-  onBannerChange,
+  onImageChange,
 }: TuitionPostFormProps) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
@@ -90,7 +90,7 @@ export function TuitionPostForm({
             form={form}
             errors={errors}
             onChange={onChange}
-            onBannerChange={onBannerChange}
+            onImageChange={onImageChange}
           />
 
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-[1fr_1.25fr]">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { buildApiUrl, buildAuthHeaders } from "@/lib/api";
+import { buildApiUrl, buildAuthHeaders, clearAuthStorage } from "@/lib/api";
 
 type UseFetchOptions = {
   /** Bearer token for protected endpoints. When set, adds Authorization header. */
@@ -69,12 +69,34 @@ export function useFetch<T>(url: string, options: UseFetchOptions = {}): UseFetc
 
     void (async () => {
       try {
+        if (token) {
+          console.log("[auth] token length:", token.length);
+          if (token.length > 6000) {
+            console.warn("[auth] Token too large — clearing and forcing re-login");
+            await clearAuthStorage();
+            if (typeof window !== "undefined") {
+              window.location.href = "/login";
+            }
+            throw new Error("TOKEN_TOO_LARGE");
+          }
+        }
+
         const res = await fetch(buildApiUrl(url), {
           method: "GET",
           headers: buildAuthHeaders(token),
           signal: controller.signal,
           cache: "no-store",
         });
+
+        // 431/494 = request headers too large (edge rejects before Express/CORS runs).
+        if (res.status === 431 || res.status === 494) {
+          console.warn("[API] 431/494 detected — clearing token and redirecting to login");
+          await clearAuthStorage();
+          if (typeof window !== "undefined") {
+            window.location.href = "/login";
+          }
+          throw new Error("Session header too large. Please log in again.");
+        }
 
         const text = await res.text();
         let body: unknown = null;

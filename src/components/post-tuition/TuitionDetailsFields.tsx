@@ -8,7 +8,7 @@ type TuitionDetailsFieldsProps = {
   form: TuitionFormValues;
   errors: Record<string, string>;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-  onBannerChange: (url: string) => void;
+  onImageChange: (url: string) => void;
 };
 
 // description + banner image uploader
@@ -16,7 +16,7 @@ export function TuitionDetailsFields({
   form,
   errors,
   onChange,
-  onBannerChange,
+  onImageChange,
 }: TuitionDetailsFieldsProps) {
   return (
     <>
@@ -36,9 +36,9 @@ export function TuitionDetailsFields({
       <div className="space-y-1.5">
         <Label>Banner image</Label>
         <BannerImageUploader
-          value={form.bannerImage}
-          onChange={onBannerChange}
-          error={errors.bannerImage}
+          value={form.image}
+          onChange={onImageChange}
+          error={errors.image}
         />
       </div>
     </>

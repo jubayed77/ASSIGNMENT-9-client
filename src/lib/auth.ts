@@ -3,15 +3,38 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { db, mongoClient } from "./db";
 
+const vercelUrl = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL.replace(/\/+$/, "")}`
+  : "";
+
 const baseURL = (
   process.env.BETTER_AUTH_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
+  vercelUrl ||
   "http://localhost:3000"
 ).replace(/\/+$/, "");
+
+// Trusted origins for production (Vercel) + local dev.
+// This prevents BetterAuth from rejecting valid sign-in requests.
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      baseURL,
+      vercelUrl,
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "https://mentorlagbe-ten.vercel.app",
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, ""),
+      process.env.BETTER_AUTH_URL?.replace(/\/+$/, ""),
+      process.env.NEXT_PUBLIC_BETTER_AUTH_URL?.replace(/\/+$/, ""),
+    ].filter((v): v is string => typeof v === "string" && v.length > 0)
+  )
+);
 
 export const auth = betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
+  trustedOrigins,
 
   database: mongodbAdapter(db, { client: mongoClient }),
 
@@ -19,7 +42,21 @@ export const auth = betterAuth({
     enabled: true,
   },
 
-  plugins: [jwt()],
+  plugins: [
+    jwt({
+      jwt: {
+        // Keep the JWT small to avoid 431/494 "Request Header Fields Too Large"
+        // at the edge (Vercel/Cloudflare) when sent as Authorization: Bearer.
+        // Only minimal identity/authorization claims; no large arrays/objects.
+        definePayload: ({ user }) => ({
+          sub: user.id,
+          email: user.email,
+          name: user.name ?? undefined,
+          role: (user as { role?: string }).role ?? "student",
+        }),
+      },
+    }),
+  ],
 
   // cookieCache বন্ধ রাখা হয়েছে যাতে payment এর পর plan/premium সাথে সাথে session এ আসে
   session: {

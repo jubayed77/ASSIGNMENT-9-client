@@ -7,6 +7,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { fetchMentorTuitions, type Tuition } from "@/lib/api"
+import { getTuitionImage } from "@/lib/tuitionImage"
 
 // Picks the best popularity number from optional backend fields.
 function getApplicationCount(tuition: Tuition): number | null {
@@ -118,7 +119,10 @@ export default function MostPopularTution() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {tuitions.map((tuition) => (
+            {tuitions.map((tuition) => {
+              const image = getTuitionImage(tuition)
+
+              return (
               <Card
                 key={tuition._id}
                 className="group overflow-hidden rounded-2xl border border-indigo-100/70 bg-gradient-to-b from-white via-white to-indigo-50/70 py-0 shadow-lg shadow-indigo-500/10 ring-0 transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/20 dark:border-white/10 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800/70"
@@ -126,9 +130,9 @@ export default function MostPopularTution() {
                 <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-amber-400" />
 
                 <div className="relative h-36 w-full overflow-hidden">
-                  {typeof tuition.bannerImage === "string" && tuition.bannerImage ? (
+                  {image ? (
                     <Image
-                      src={tuition.bannerImage}
+                      src={image}
                       alt={tuition.title}
                       fill
                       unoptimized
@@ -182,7 +186,8 @@ export default function MostPopularTution() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

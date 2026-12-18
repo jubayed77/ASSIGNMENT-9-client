@@ -2,10 +2,12 @@ import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields, jwtClient } from "better-auth/client/plugins";
 import type { auth } from "./auth";
 
+// Use NEXT_PUBLIC_* on the client. In browser, fall back to current origin
+// so production (Vercel) works even if env is missing at build time.
 const baseURL = (
-  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_PUBLIC_BETTER_AUTH_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
-  "http://localhost:3000"
+  (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000")
 ).replace(/\/+$/, "");
 
 export const authClient = createAuthClient({

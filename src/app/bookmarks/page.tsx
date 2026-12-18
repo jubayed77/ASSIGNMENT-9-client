@@ -19,6 +19,7 @@ type Bookmark = {
   classLevel?: string;
   location?: string;
   monthlyFee?: number;
+  image?: string;
   bannerImage?: string;
   mentorName?: string;
   mentorEmail?: string;

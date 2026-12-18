@@ -22,6 +22,7 @@ import {
   FREE_STUDENT_BOOKMARK_LIMIT,
   type PlanUser,
 } from "@/lib/planLimits";
+import { getTuitionImage } from "@/lib/tuitionImage";
 
 import { RatingDrawer } from "@/components/rating-drawer";
 import { Badge } from "@/components/ui/badge";
@@ -62,12 +63,37 @@ function formatFee(fee?: number | null) {
   return `৳${Number(fee).toLocaleString("en-US")}`;
 }
 
-// Format days per week
+// Returns trimmed text, or null when empty/missing (so we can hide the field).
+function cleanText(value?: string | null) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+// Format days per week (number) as text, or null when missing.
 function formatDays(days?: number | null) {
   if (days === null || days === undefined || !Number.isFinite(Number(days))) {
-    return "—";
+    return null;
   }
-  return String(Number(days));
+  const n = Number(days);
+  return n > 0 ? String(n) : null;
+}
+
+// Build a readable class time like "6:00 PM – 7:00 PM".
+function formatClassTime(start?: string | null, end?: string | null) {
+  const s = cleanText(start);
+  const e = cleanText(end);
+  if (s && e) return `${s} – ${e}`;
+  return s || e; // show whichever exists
+}
+
+// Show max students only when it is a real number > 0.
+function formatMaxStudents(value?: number | null) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+    return null;
+  }
+  const n = Number(value);
+  return n > 0 ? String(n) : null;
 }
 
 export default function TuitionDetailsPage() {
@@ -273,7 +299,7 @@ export default function TuitionDetailsPage() {
       monthlyFee:
         tuition?.monthlyFee == null ? null : Number(tuition.monthlyFee),
       mentorName: tuition?.mentorName?.trim() || "MentorLagbe Mentor",
-      bannerImage: tuition?.bannerImage?.trim() || "",
+      bannerImage: getTuitionImage(tuition),
       savedAt: new Date().toISOString(),
     };
 
@@ -343,7 +369,7 @@ export default function TuitionDetailsPage() {
 
               <div className="relative mt-4 h-64 overflow-hidden rounded-2xl shadow-sm md:h-72">
                 <BannerImage
-                  src={tuition.bannerImage}
+                  src={getTuitionImage(tuition)}
                   alt={title}
                   tuitionKey={tuitionId}
                 />
@@ -369,19 +395,32 @@ export default function TuitionDetailsPage() {
                 {title}
               </h1>
 
-              {/* Info cards */}
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <InfoCard label="Fee" value={formatFee(tuition.monthlyFee)} />
-                <InfoCard
-                  label="Days/Week"
-                  value={formatDays(tuition.daysPerWeek)}
-                />
-                <InfoCard
-                  label="Schedule"
-                  value={tuition.classDays?.filter(Boolean).join(", ") || "—"}
-                />
-                <InfoCard label="Mode" value={tuition.mode?.trim() || "—"} />
-              </div>
+              {/* Info cards: only render fields that have real values (no empty/"—" cards). */}
+              {(() => {
+                const schedule = tuition.classDays?.filter(Boolean).join(", ") || null;
+
+                const infoItems = [
+                  { label: "Fee", value: formatFee(tuition.monthlyFee) },
+                  { label: "Tuition Type", value: cleanText(tuition.tuitionType) },
+                  { label: "Location", value: cleanText(tuition.location) },
+                  { label: "Max Students", value: formatMaxStudents(tuition.maxStudents) },
+                  { label: "Days/Week", value: formatDays(tuition.daysPerWeek) },
+                  { label: "Schedule", value: schedule },
+                  {
+                    label: "Class Time",
+                    value: formatClassTime(tuition.startTime, tuition.endTime),
+                  },
+                  { label: "Mode", value: cleanText(tuition.mode) },
+                ].filter((item) => Boolean(item.value));
+
+                return infoItems.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {infoItems.map((item) => (
+                      <InfoCard key={item.label} label={item.label} value={item.value as string} />
+                    ))}
+                  </div>
+                ) : null;
+              })()}
 
               <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {tuition.description?.trim() ||

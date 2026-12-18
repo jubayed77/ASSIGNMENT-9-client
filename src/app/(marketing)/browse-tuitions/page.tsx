@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { fetchMentorTuitions } from "@/lib/action";
+import { getTuitionImage } from "@/lib/tuitionImage";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -53,6 +54,7 @@ type Tuition = {
   startTime?: string;
   endTime?: string;
   description?: string;
+  image?: string;
   bannerImage?: string;
   mentorName?: string;
   approvalStatus?: string;
@@ -440,6 +442,7 @@ export default function BrowseTuitionsPage() {
             {visibleTuitions.map((tuition, index) => {
               const key = tuitionKey(tuition, index);
               const title = tuition.title?.trim() || "Untitled tuition";
+              const image = getTuitionImage(tuition);
 
               return (
                 <article
@@ -450,8 +453,8 @@ export default function BrowseTuitionsPage() {
 
                   <div className="relative aspect-[2.05/1] w-full overflow-hidden bg-accent/40">
                     <TuitionBanner
-                      key={tuition.bannerImage ?? key}
-                      src={tuition.bannerImage}
+                      key={image || key}
+                      src={image}
                       alt={title}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />

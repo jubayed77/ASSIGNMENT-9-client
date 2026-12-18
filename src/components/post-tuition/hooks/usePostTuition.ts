@@ -37,13 +37,21 @@ export function usePostTuition({
       return;
     }
 
-    if (!validate()) return;
+    const valid = validate();
+    if (!form.image || !form.image.trim()) {
+      toast.error("Image upload failed", {
+        description: "Please upload a valid banner image before posting.",
+      });
+      return;
+    }
+    if (!valid) return;
 
     setIsSubmitting(true);
 
     try {
       const payload = {
         ...form,
+        image: form.image,
         mentorId: mentorId ?? "",
         mentorName: mentorName ?? "",
         mentorEmail: (mentorEmail ?? "").toLowerCase(),
@@ -55,6 +63,9 @@ export function usePostTuition({
         isActive: true,
         createdAt: new Date().toISOString(),
       };
+
+      // Verify image URL is present in the submitted payload.
+      console.log("[post-tuition] payload:", payload);
 
       await createMentorTuition(payload);
 

@@ -3,8 +3,9 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { ImagePlus, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
-import { isUploadUnavailable, toErrorMessage, uploadImageToImgBB } from "@/lib/uploadImage";
+import { isUploadUnavailable, toErrorMessage, uploadImage } from "@/lib/uploadImage";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "./FieldError";
 
@@ -14,7 +15,7 @@ type BannerImageUploaderProps = {
   error?: string;
 };
 
-// banner image upload (ImgBB) + preview
+// banner image upload (Cloudinary) + preview
 export function BannerImageUploader({
   value,
   onChange,
@@ -54,7 +55,10 @@ export function BannerImageUploader({
     setUploading(true);
 
     try {
-      const url = await uploadImageToImgBB(file);
+      // Same helper as Sign Up: returns the uploaded image URL.
+      const uploaded = await uploadImage(file);
+      const url = typeof uploaded === "string" ? uploaded.trim() : "";
+      if (!url) throw new Error("Upload failed: no image URL returned.");
       onChange(url);
     } catch (err) {
       const message = isUploadUnavailable(err)
@@ -62,6 +66,7 @@ export function BannerImageUploader({
         : toErrorMessage(err, "Image upload failed");
       console.error("[upload-client] upload error:", message);
       setLocalError(message);
+      toast.error("Image upload failed", { description: message });
     } finally {
       setUploading(false);
     }

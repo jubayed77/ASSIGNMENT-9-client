@@ -1,209 +1,137 @@
-# MentorLagbe
+# MentorLagbe (Client)
 
-**MentorLagbe** is a tuition marketplace web app where students can discover tutors/mentors, and mentors can post and manage tuition opportunities — all in one place.
+MentorLagbe is a tuition/mentor marketplace web app where students can browse tuition posts, save/apply to tuitions, and mentors can publish tuition offers. This repository contains the **Next.js frontend** (App Router).
 
-Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS v4**, and **better-auth**.
+> The main backend/API is a separate service (Express/MongoDB). This client talks to that backend via `NEXT_PUBLIC_API_URL`.
 
-## Overview
+## Live
 
-MentorLagbe connects learners and mentors through a role-based platform:
-
-- **Students** can browse tuitions, view details, apply to posts, save/bookmark tuitions, and manage their applications.
-- **Mentors/Tutors** can create and manage tuition posts, review applicants, and track their own listings.
-- **Admins** can manage users and tuition listings from the dashboard.
-
-The app uses a separate backend API for core domain data, while this repository handles the frontend experience and a small set of Next.js API routes (auth, Stripe checkout, and image upload).
+- Frontend: https://mentorlagbe-ten.vercel.app
+- Backend API: configured with `NEXT_PUBLIC_API_URL` (default: `http://localhost:8000`)
 
 ## Features
 
-- **Authentication & roles**
-  - Email/password sign up & sign in
-  - Optional Google social login (when configured)
-  - Role-based accounts: `student`, `tutor`, `mentor` (plus admin flows in the app)
-  - Session handling with better-auth (MongoDB adapter + JWT plugin)
-
-- **Tuition marketplace**
-  - Browse tuition posts with search & filters (subject, class level, mode)
-  - Tuition details page
-  - New arrival / popular tuition sections on the home page
-  - Bookmark/save tuitions
-
-- **Mentor tools**
-  - Post new tuition listings
-  - Manage own tuition posts (My Tuitions)
-  - View and manage applicants
-
-- **Student tools**
-  - Apply to tuition posts
-  - Track applications
-  - Saved/bookmarked tuitions
-
-- **Dashboard**
-  - Overview, profile, and role-aware dashboard pages
-  - Applications / applicants views
-  - Transactions view
-  - Admin management pages (users, tuitions)
-
-- **Payments (Stripe)**
-  - Stripe Checkout for **Pro Mentor** and **Pro Student** plans
-  - Dedicated payment success/cancel pages
-
-- **Media & UX**
-  - Image upload via ImgBB (`/api/upload`)
-  - Light/dark theme support
-  - Responsive UI with shadcn/ui + Radix/Base UI components
+- **Authentication** with Better Auth (email/password + optional Google login)
+- **Role-based dashboard** (`student`, `mentor`, `admin`)
+- **Browse tuitions** and view tuition details
+- **Student actions**: save/bookmark tuitions, apply to tuitions, view saved/applied items
+- **Mentor actions**: post tuition, manage own tuitions, view applicants
+- **Admin actions**: manage users/tuitions/transactions (based on backend permissions)
+- **Image upload** for signup/profile and tuition banner
+  - Upload API: `POST /api/upload`
+  - Tries Cloudinary first (`CLOUDINARY_URL`)
+  - Falls back to MongoDB-stored image with a short internal URL (`/api/image/:id`) if Cloudinary upload is unavailable
+- **Stripe checkout/payment flow** (client API route + backend payment verification)
+- **Responsive UI** for mobile, tablet, laptop, and desktop
 
 ## Tech Stack
 
-- **Framework:** [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
-- **Language:** TypeScript
-- **UI:** React 19, Tailwind CSS v4, shadcn/ui, Lucide icons
-- **Auth:** [better-auth](https://www.better-auth.com/) (MongoDB adapter, JWT, Google provider)
-- **Database (auth):** MongoDB
-- **Payments:** Stripe
-- **Image hosting:** ImgBB
-- **HTTP client:** Axios / Fetch
-- **Forms & validation:** React Hook Form, Zod resolvers
-- **Other:** next-themes, sonner/react-hot-toast, Embla Carousel
+- **Next.js 16** (App Router, Turbopack)
+- **React 19 + TypeScript**
+- **Tailwind CSS v4**
+- **shadcn/ui + Base UI/Radix primitives**
+- **Better Auth** (MongoDB adapter + JWT plugin)
+- **MongoDB** (`mongodb` driver)
+- **Stripe**
+- **Cloudinary** (signed image upload via server route)
 
 ## Project Structure
 
 ```text
 src/
-├── app/
-│   ├── (marketing)/          # Public pages (home, browse, tuitions, pricing, auth, etc.)
-│   ├── (dashboard)/          # Dashboard pages (overview, profile, my-tuitions, etc.)
-│   ├── admin/                # Admin-related pages
-│   ├── api/
-│   │   ├── auth/[...all]/    # better-auth route handler
-│   │   ├── checkout_sessions/# Stripe checkout session endpoint
-│   │   └── upload/           # ImgBB image upload endpoint
-│   ├── bookmarks/
-│   ├── mentor-tuition-post/
-│   ├── payment/              # Payment success/cancel pages
-│   ├── profile/
-│   ├── layout.tsx
-│   └── globals.css
-├── components/               # Reusable UI and feature components
-│   ├── ui/                   # shadcn/ui primitives
-│   └── home/                 # Home page sections
-├── lib/                      # Auth, DB, API helpers, server utilities
-└── types/                    # Shared TypeScript types
+  app/
+    (marketing)/        # Public pages (home, browse, tuition details, pricing, auth pages)
+    (dashboard)/        # Role-based dashboard pages
+    api/                # Next.js API routes (auth, upload, image serving, stripe checkout)
+    payment/            # Payment success/cancel pages
+  components/           # UI and feature components
+  lib/                  # Auth, DB, API helpers, utilities
+  hooks/                # Reusable hooks
+  types/                # Shared TypeScript types
 ```
 
 ## Getting Started
 
-### Prerequisites
-
-- [Node.js](https://nodejs.org/) (LTS recommended)
-- npm (or yarn/pnpm/bun)
-- A MongoDB database (for better-auth)
-- The MentorLagbe backend API running locally or deployed (for domain data)
-
-### 1. Clone the repository
-
-```bash
-git clone <your-repo-url>
-cd mentor_lagbe_client
-```
-
-### 2. Install dependencies
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
+### 2. Create `.env`
 
-Create a `.env.local` file in the project root and add the required variables (see [Environment Variables](#environment-variables)).
-
-### 4. Run the development server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Environment Variables
-
-Create a `.env.local` file with the following values as needed:
+Create a `.env` file in the project root. Example:
 
 ```env
 # App / API
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:8000
 
-# better-auth
+# Better Auth
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=your_better_auth_secret
 
-# MongoDB (used by better-auth)
+# MongoDB (used by Better Auth and local image fallback storage)
 MONGODB_URI=your_mongodb_connection_string
 
 # Google OAuth (optional)
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 
 # Stripe
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_PRICE_PRO_MENTOR=price_xxx
-STRIPE_PRICE_PRO_STUDENT=price_xxx
+STRIPE_SECRET_KEY=
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+STRIPE_PRICE_PRO_MENTOR=
+STRIPE_PRICE_PRO_STUDENT=
 
-# ImgBB
-IMGBB_API_KEY=your_imgbb_api_key
+# Cloudinary (server-side upload)
+# Format: cloudinary://<api_key>:<api_secret>@<cloud_name>
+CLOUDINARY_URL=
 ```
 
-> **Notes**
-> - `NEXT_PUBLIC_API_URL` points to the separate backend API (defaults to `http://localhost:8000`).
-> - Google sign-in is enabled only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
-> - Stripe checkout requires the Stripe secret key and the corresponding Pro plan price IDs.
-> - Never commit `.env*` files to version control.
+### 3. Run development server
 
-## Available Scripts
+```bash
+npm run dev
+```
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start the Next.js development server (Turbopack) |
-| `npm run build` | Create a production build |
-| `npm run start` | Start the production server |
-| `npm run lint` | Run ESLint |
+Open http://localhost:3000
 
-## Backend API Note
+## Scripts
 
-This repository is primarily the **frontend client**. Most domain data (users, mentor tuition posts, applications, bookmarks, payments, ratings, stats) is served by a separate backend API configured via `NEXT_PUBLIC_API_URL`.
+```bash
+npm run dev     # Start development server
+npm run build   # Build for production
+npm run start   # Start production server
+npm run lint    # Run ESLint
+```
 
-The Next.js API routes in this repo are intentionally narrow:
+## API / Integration Notes
 
-- `POST/GET /api/auth/[...all]` — better-auth handler
-- `POST /api/checkout_sessions` — creates a Stripe Checkout session
-- `POST /api/upload` — uploads images to ImgBB
+- Client data requests are handled through helpers in `src/lib/action.ts` and `src/lib/api.ts`.
+- Auth-protected backend requests send `Authorization: Bearer <JWT>` (Better Auth JWT).
+- Better Auth route: `src/app/api/auth/[...all]/route.ts`
+- Image upload route: `src/app/api/upload/route.ts`
+- Uploaded image serving route (fallback): `src/app/api/image/[id]/route.ts`
+- Stripe checkout route: `src/app/api/checkout_sessions/route.ts`
 
-## Image Uploads (ImgBB)
+## Image Upload Behavior
 
-`POST /api/upload` (Node.js runtime) forwards images to ImgBB.
+- The client uploads images through `/api/upload`.
+- Server tries Cloudinary upload first (signed upload using `CLOUDINARY_URL`).
+- If Cloudinary upload fails or is not configured, the server stores the image in MongoDB and returns a short URL like `/api/image/<id>`.
+- The tuition/profile record stores the **image URL string** (not base64 in the tuition payload).
 
-- Set `IMGBB_API_KEY` in your environment (and in Vercel Project Settings for Production/Preview/Development if deployed).
-- After changing environment variables on Vercel, **redeploy** for the changes to take effect.
-- Without the key, the route returns: `500 { "success": false, "error": "IMGBB_API_KEY is not set..." }`.
-- Accepted input:
-  - `multipart/form-data` with field `file` or `image` (JPG/PNG/WEBP/GIF, up to 32 MB)
-  - JSON body: `{ "base64": "data:image/...;base64,..." }`
-- Debug logs: server `[upload] ...`, client `[upload-client] ...`
+## Deployment (Vercel)
 
-## Deployment
+1. Import the repository into Vercel.
+2. Add the required environment variables in Vercel Project Settings.
+3. Deploy.
 
-The easiest way to deploy the frontend is on [Vercel](https://vercel.com/).
+If you change environment variables on Vercel, redeploy for the changes to take effect.
 
-1. Push the repository to GitHub.
-2. Import the project in Vercel.
-3. Add the required environment variables.
-4. Deploy.
+## Notes
 
-Make sure your deployed `NEXT_PUBLIC_APP_URL` / `BETTER_AUTH_URL` values match your production domain, and that the backend API (`NEXT_PUBLIC_API_URL`) is accessible from the deployed frontend.
-
-For more details, see the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying).
-
-## License
-
-This project is for educational/portfolio purposes. Add a license if you plan to distribute it.
+- `.env*` files are ignored by git.
+- This frontend expects the backend API to be running and reachable at `NEXT_PUBLIC_API_URL`.
+- Some dashboard actions depend on backend role/permission rules.

@@ -12,18 +12,26 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    // Log real details for debugging (digest is useful in production).
+    console.error("[AppError]", {
+      message: error?.message,
+      digest: error?.digest,
+      error,
+    });
   }, [error]);
 
   return (
     <div className="flex min-h-[60vh] w-full flex-col items-center justify-center gap-4 px-4 text-center">
       <div className="flex size-14 items-center justify-center rounded-full bg-red-100 text-2xl">
-        ⚠️
+        !
       </div>
       <h1 className="text-2xl font-bold tracking-tight">Something went wrong</h1>
       <p className="max-w-md text-sm text-muted-foreground">
-        {error.message || "An unexpected error occurred. Please try again."}
+        Something went wrong — please try again.
       </p>
+      {error?.digest ? (
+        <p className="text-xs text-muted-foreground">Error ID: {error.digest}</p>
+      ) : null}
       <div className="mt-2 flex gap-3">
         <button
           type="button"

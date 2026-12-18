@@ -12,6 +12,7 @@ export type BookmarkTuition = {
   monthlyFee?: number | null;
   mentorName?: string;
   mentorEmail?: string;
+  image?: string;
   bannerImage?: string;
   description?: string;
   createdAt?: string;

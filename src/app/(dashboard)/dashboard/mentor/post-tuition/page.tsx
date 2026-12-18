@@ -57,7 +57,7 @@ function PostTuitionContent() {
       onChange={handleChange}
       onSelectChange={handleSelectChange}
       onToggleDay={toggleDay}
-      onBannerChange={(url) => updateField("bannerImage", url)}
+      onImageChange={(url) => updateField("image", url)}
     />
   );
 }

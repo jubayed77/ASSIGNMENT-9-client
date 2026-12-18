@@ -1,5 +1,5 @@
-// ImgBB upload helper — tries direct ImgBB, then data URL for small files,
-// then our own /api/upload route (which retries + falls back to other hosts).
+// Image upload helper — uploads via our own /api/upload route (server uploads
+// to Cloudinary and falls back to database storage if Cloudinary is down).
 // NOTE: env vars live in Vercel Environment Variables; changing them
 // requires a redeploy on Vercel (Production/Preview/Development).
 
@@ -13,9 +13,10 @@ type UploadResponse = {
   message?: string;
   code?: string;
   retryable?: boolean;
+  provider?: string;
 };
 
-/** Every image host is down (server returned 503 IMAGE_HOST_DOWN). */
+/** Every image host is down (server returned 503). */
 export class UploadUnavailableError extends Error {
   readonly retryable = true;
   readonly code = "IMAGE_HOST_DOWN";
@@ -35,94 +36,7 @@ export function toErrorMessage(err: unknown, fallback: string): string {
   return typeof err === "string" && err ? err : fallback;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("Failed to read file"));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function fileToBase64WithoutPrefix(file: File): Promise<string> {
-  const dataUrl = await fileToDataUrl(file);
-  return dataUrl.includes(",") ? (dataUrl.split(",")[1] ?? "") : dataUrl;
-}
-
-// Direct browser → ImgBB (only if NEXT_PUBLIC_IMGBB_API_KEY is set).
-async function uploadDirectToImgBB(file: File): Promise<string | null> {
-  const publicKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-  if (!publicKey) return null;
-
-  console.log("[upload-client] trying direct ImgBB");
-
-  const base64 = await fileToBase64WithoutPrefix(file);
-  const form = new FormData();
-  form.append("image", base64);
-  form.append("name", file.name.replace(/\.[^/.]+$/, ""));
-
-  const res = await fetch(`https://api.imgbb.com/1/upload?key=${publicKey}`, {
-    method: "POST",
-    body: form,
-  });
-
-  type DirectResponse = { success?: boolean; data?: { url?: string } };
-
-  const text = await res.text().catch(() => "");
-  let json: DirectResponse | null = null;
-  try {
-    json = text ? (JSON.parse(text) as DirectResponse) : null;
-  } catch {
-    json = null;
-  }
-
-  console.log("[upload-client] direct ImgBB:", res.status, text.slice(0, 300));
-
-  if (res.ok && json?.success && json.data?.url) return json.data.url;
-  return null;
-}
-
-async function uploadViaServer(file: File): Promise<string> {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  console.log("[upload-client] request:", file.name, file.type, `${file.size} bytes`);
-
-  const res = await fetch("/api/upload", {
-    method: "POST",
-    body: formData,
-    // Do NOT set Content-Type — the browser must add the multipart boundary.
-  });
-
-  const text = await res.text().catch(() => "");
-  let data: UploadResponse | null = null;
-  try {
-    data = text ? (JSON.parse(text) as UploadResponse) : null;
-  } catch {
-    data = null;
-  }
-
-  console.log("[upload-client] response:", res.status, text.slice(0, 500));
-
-  if (!res.ok || !data?.success) {
-    const message = data?.error || data?.message || `Upload failed (${res.status})`;
-
-    if (res.status === 503 || data?.retryable === true || data?.code === "IMAGE_HOST_DOWN") {
-      throw new UploadUnavailableError(message);
-    }
-
-    throw new Error(message);
-  }
-
-  const url = data.url || data.imageUrl;
-  if (!url) {
-    throw new Error(`Upload failed (${res.status}): no url in response`);
-  }
-
-  return url;
-}
-
-export async function uploadImageToImgBB(file: File): Promise<string> {
+export async function uploadImage(file: File): Promise<string> {
   if (!file || file.size === 0) {
     throw new Error("Empty file");
   }
@@ -132,21 +46,46 @@ export async function uploadImageToImgBB(file: File): Promise<string> {
     );
   }
 
-  // 1) Direct browser → ImgBB (no server involved).
+  console.log("[upload-client] request:", file.name, file.type, file.size);
+
+  const formData = new FormData();
+  formData.append("file", file); // do NOT set Content-Type manually
+
+  let res: Response;
   try {
-    const directUrl = await uploadDirectToImgBB(file);
-    if (directUrl) return directUrl;
+    res = await fetch("/api/upload", { method: "POST", body: formData });
   } catch (err) {
-    console.warn("[upload-client] direct ImgBB failed:", toErrorMessage(err, "unknown"));
+    throw new UploadUnavailableError(
+      toErrorMessage(err, "Image upload failed. Please check your connection and try again.")
+    );
   }
 
-  // 2) Small image (≤ 500KB) → plain data URL (no upload needed).
-  if (file.size <= 500 * 1024) {
-    const dataUrl = await fileToDataUrl(file);
-    console.log("[upload-client] data-url fallback, length:", dataUrl.length);
-    return dataUrl;
+  const data = (await res.json().catch(() => null)) as UploadResponse | null;
+  console.log("[upload-client] server response:", res.status, data);
+
+  const url = (data?.url || data?.imageUrl || "").trim();
+  if (res.ok && data?.success && url && !url.startsWith("data:")) {
+    return url;
   }
 
-  // 3) Bigger image → our server route (ImgBB + fallback hosts).
-  return uploadViaServer(file);
+  const message = data?.error || data?.message || `Upload failed (${res.status})`;
+  const retryable =
+    res.status === 503 ||
+    data?.retryable === true ||
+    data?.code === "IMAGE_HOST_DOWN";
+
+  if (retryable) {
+    throw new UploadUnavailableError(message);
+  }
+
+  // Never allow inline base64/data URLs to reach the database.
+  if (url.startsWith("data:")) {
+    throw new Error("Upload failed: image host returned inline data instead of a hosted URL.");
+  }
+
+  throw new Error(message);
 }
+
+// Backward-compatible aliases (older imports use these names).
+export const uploadImageToCloudinary = uploadImage;
+export const uploadImageToImgBB = uploadImage;

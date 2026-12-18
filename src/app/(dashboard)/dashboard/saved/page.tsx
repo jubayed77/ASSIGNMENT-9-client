@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { removeSavedBookmark, useBookmarks } from "@/lib/bookmark-store";
+import { getTuitionImage } from "@/lib/tuitionImage";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -129,7 +130,7 @@ export default function SavedTuitionsPage() {
               >
                 <div className="flex h-full flex-col sm:flex-row">
                   <div className="relative h-40 w-full shrink-0 bg-slate-100 sm:h-auto sm:w-44">
-                    <SavedThumb src={item.bannerImage ?? ""} alt={title} />
+                    <SavedThumb src={getTuitionImage(item)} alt={title} />
                   </div>
 
                   <CardContent className="flex min-w-0 flex-1 flex-col p-4">

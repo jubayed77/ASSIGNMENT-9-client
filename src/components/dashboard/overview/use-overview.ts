@@ -141,8 +141,9 @@ function sumPayments(payments: ApiPayment[]): string {
     .join(" + ");
 }
 
-export function firstName(name: string): string {
-  const first = name.trim().split(/\s+/)[0] ?? "";
+export function firstName(name?: string | null): string {
+  const safe = typeof name === "string" ? name.trim() : "";
+  const first = safe.split(/\s+/)[0] ?? "";
   if (!first) return "there";
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
@@ -156,10 +157,15 @@ function belongsToMentor(tuition: ApiTuition, user: OverviewUser): boolean {
   const mentorId = tuition.mentorId?.trim();
   const mentorEmail = tuition.mentorEmail?.trim().toLowerCase();
   const mentorName = tuition.mentorName?.trim().toLowerCase();
+  const userId = typeof user?.id === "string" ? user.id : "";
+  const userEmail =
+    typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+  const userName =
+    typeof user?.name === "string" ? user.name.trim().toLowerCase() : "";
 
-  if (mentorId && mentorId === user.id) return true;
-  if (mentorEmail && mentorEmail === user.email.trim().toLowerCase()) return true;
-  if (mentorName && mentorName === user.name.trim().toLowerCase()) return true;
+  if (mentorId && userId && mentorId === userId) return true;
+  if (mentorEmail && userEmail && mentorEmail === userEmail) return true;
+  if (mentorName && userName && mentorName === userName) return true;
 
   return !mentorId && !mentorEmail && !mentorName;
 }
@@ -169,10 +175,15 @@ function belongsToMentorApplication(
   user: OverviewUser,
   tuitionIds: Set<string>
 ): boolean {
-  if (application.mentorId && application.mentorId === user.id) return true;
+  const userId = typeof user?.id === "string" ? user.id : "";
+  const userEmail =
+    typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+
+  if (application.mentorId && userId && application.mentorId === userId) return true;
   if (
     application.mentorEmail &&
-    application.mentorEmail.trim().toLowerCase() === user.email.trim().toLowerCase()
+    userEmail &&
+    application.mentorEmail.trim().toLowerCase() === userEmail
   ) {
     return true;
   }
@@ -184,11 +195,15 @@ function belongsToStudent(
   application: ApiApplication,
   user: OverviewUser
 ): boolean {
-  if (application.studentId && application.studentId === user.id) return true;
+  const userId = typeof user?.id === "string" ? user.id : "";
+  const userEmail =
+    typeof user?.email === "string" ? user.email.trim().toLowerCase() : "";
+
+  if (application.studentId && userId && application.studentId === userId) return true;
   if (
     application.studentEmail &&
-    application.studentEmail.trim().toLowerCase() ===
-      user.email.trim().toLowerCase()
+    userEmail &&
+    application.studentEmail.trim().toLowerCase() === userEmail
   ) {
     return true;
   }

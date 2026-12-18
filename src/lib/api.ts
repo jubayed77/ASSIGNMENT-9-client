@@ -1,4 +1,5 @@
-import { getTokenFromClient } from "./getTokenFromClient";
+import { clearTokenCache, getTokenFromClient } from "./getTokenFromClient";
+import { authClient } from "./auth-client";
 
 export const API_BASE =
   (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
@@ -13,6 +14,8 @@ export type Tuition = {
   monthlyFee?: number;
   classDays?: string[];
   mentorEmail?: string;
+  image?: string;
+  bannerImage?: string;
   approvalStatus?: "approved" | "pending" | "rejected";
   isActive?: boolean;
   createdAt?: string;
@@ -69,6 +72,16 @@ export function buildAuthHeaders(token?: string | null): HeadersInit {
 
 function getMethod(options: RequestInit): string {
   return (options.method ?? "GET").toUpperCase();
+}
+
+// Clears the cached JWT and signs out so an oversized/bad token is not reused.
+export async function clearAuthStorage(): Promise<void> {
+  clearTokenCache();
+  try {
+    await authClient.signOut();
+  } catch {
+    // Ignore sign-out errors; local cache is already cleared and we redirect.
+  }
 }
 
 // Public fetch: no Authorization header. Used for home/public pages only.
@@ -137,6 +150,17 @@ export async function apiFetch<T>(
   const method = getMethod(options);
   const token = await getTokenFromClient();
 
+  console.log("[auth] token length:", token?.length);
+
+  if (token && token.length > 6000) {
+    console.warn("[auth] Token too large — clearing and forcing re-login");
+    await clearAuthStorage();
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    throw new Error("TOKEN_TOO_LARGE");
+  }
+
   console.log("[API][REQ]", method, url, token ? "(auth)" : "(no-token)");
 
   const headers = new Headers(options.headers);
@@ -149,6 +173,16 @@ export async function apiFetch<T>(
     headers,
     credentials: "include",
   });
+
+  // 431/494 = request headers too large (edge rejects before Express/CORS runs).
+  if (res.status === 431 || res.status === 494) {
+    console.warn("[API] 431/494 detected — clearing token and redirecting to login");
+    await clearAuthStorage();
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
+    throw new Error("Session header too large. Please log in again.");
+  }
 
   const text = await res.text();
   let body: unknown = null;

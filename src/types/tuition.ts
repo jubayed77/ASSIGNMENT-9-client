@@ -16,6 +16,7 @@ export type Tuition = {
   startTime?: string;
   endTime?: string;
   description?: string;
+  image?: string;
   bannerImage?: string;
   mentorName?: string;
   mentorEmail?: string;
